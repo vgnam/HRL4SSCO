@@ -1,0 +1,225 @@
+# Residual-Joint: hôm nay hành động, mua thông tin, hay để dành tiền?
+
+Phương pháp cho bài toán trong `FORMULATION.md`. Ký hiệu giữ nguyên theo file đó.
+`K` luôn là tổng ngân sách của bài toán, cùng với `n` và `T`. Phần "giữ tiền" của phương pháp ký hiệu là `G`.
+
+**Trạng thái:** đây là bản thiết kế. Mục 9 ghi rõ phần nào đã có code, phần nào chưa.
+
+## 1. Ý tưởng
+
+Mỗi ngày có ba cách dùng cùng một ngân sách: can thiệp ngay, trả tiền để biết thêm, hoặc giữ lại cho ngày sau.
+Phương pháp chấm cả ba bằng cùng một đơn vị (reward cuối ván), rồi để solver chọn cặp `(A, M)` khả thi có tổng cao nhất.
+
+```
+điểm(A, M) = lợi ích của A nếu sau đó không tiêu thêm đồng nào      ΔF
+           + giá trị của số tiền còn lại                             G
+           + phần tăng thêm nhờ được xem báo cáo từ M                D
+```
+
+## 2. Công thức
+
+Gọi `h` là lịch sử công khai, `k` là tiền đang có, `b = k − c(A) − λ|M|` là tiền còn lại sau quyết định, `h'` là lịch sử ngày mai.
+
+**Giá trị thụ động.** `Q0(h, A)` là tổng reward kỳ vọng từ hôm nay nếu làm `A` rồi **không tiêu gì nữa** đến hết ván.
+`V0(h) = Q0(h, ∅)`. Lợi ích của `A` là
+
+```
+ΔF(h, A) = Q0(h, A) − V0(h)
+```
+
+**Giá trị của tiền.** Gọi `V(h, k)` là giá trị tối ưu khi có `k` tiền. Đặt
+
+```
+W(h, k) = V(h, k) − V0(h)
+```
+
+tức là có `k` tiền thì hơn không có đồng nào bao nhiêu. `W(h, 0) = 0`, và `W ≥ 0` vì luôn được phép không tiêu.
+
+**Mệnh đề.** Với `h'(M)` là lịch sử ngày mai khi được xem báo cáo từ `M`, và `h'(∅)` khi không có báo cáo,
+
+```
+W(h, k) = max   { ΔF(h, A) + G(h, A, b) + D(h, A, M, b) }
+         (A, M)
+
+G(h, A, b)    = E[ W(h'(∅), b) ]
+D(h, A, M, b) = E[ W(h'(M), b) ] − E[ W(h'(∅), b) ]
+```
+
+*Chứng minh.* Phương trình Bellman cho giá trị của `(A, M)` là `E[r + V(h', b)] = E[r + V0(h')] + E[W(h', b)]`.
+Nếu không tiêu thêm thì `V0(h')` chính là phần còn lại của `Q0(h, A)`, nên theo tính chất kỳ vọng lặp `E[r + V0(h')] = Q0(h, A)`.
+Đẳng thức này đúng dù `h'` có thêm báo cáo hay không, vì báo cáo không đổi vật lý và reward. Trừ `V0(h)` ở hai vế và tách `h'(M)` so với `h'(∅)`. ∎
+
+*Kiểm tra số.* Vét cạn mọi hành động và mọi kết quả trên 6 ván AIM tí hon (4 người, 3 ngày, 2 suất, 3 luật có thể): hai vế bằng nhau ở cả 6 ván (sai số dưới 1e-9), và `G ≥ 0`, `D ≥ 0` ở mọi cặp `(A, M)`.
+Phép này chỉ kiểm tra công thức. Nó không cho biết mạng có học được `G` hay không.
+
+**Vì sao tách như vậy:**
+
+- **Không tính trùng.** `ΔF` không chứa gì từ tiền còn lại. Mọi lợi ích của tiền nằm trong `G`.
+- **Ít nhiễu hơn.** `G` và `D` không cần học từ tổng điểm cả ván. Phần may rủi chung của ván nằm trong `V0(h')` và đã bị trừ đi.
+- **Giữ tiền có giá trị vì hai lý do**, cả hai nằm trong `G`: ngày mai còn được can thiệp, và lúc đó đã thấy phản hồi miễn phí.
+- `D = 0` khi `M = ∅` hoặc `b` không đủ cho một can thiệp nào. Ở ngày cuối `G = D = 0`.
+
+## 3. Ba phần được học thế nào
+
+### 3.1. Hành động: `F(v | h, A)`
+
+Reward tách theo đối tượng, nên học ở mức từng đối tượng:
+
+```
+Q0(h, A) = Σ_v F(v | h, A) − κ(A, d)
+```
+
+`F(v | h, A)` là tổng kết quả của riêng `v` từ hôm nay đến hết ván nếu không tiêu thêm.
+Một mạng dùng chung cho mọi đối tượng, đầu vào chỉ gồm thông tin công khai:
+
+| Loại đặc trưng | Ví dụ ở AIM |
+|---|---|
+| Tác động của `A` lên `v` | Số bạn đã kích hoạt ngay sau khi gieo |
+| Lịch sử riêng của `v` | Đã bao nhiêu ngày có đủ 2, 3, 4 bạn mà chưa theo |
+| Phản ứng của nhóm | Tỷ lệ theo và số lượt quan sát tại từng mức số bạn |
+| Báo cáo đã mua | Tỷ lệ báo "đã đủ ngưỡng" của nhóm |
+| Lân cận | Số bạn đang gần ngưỡng, phản ứng của nhóm các bạn đó |
+| Thời gian | Số ngày còn lại |
+
+**Nền heuristic.** `F = a · (điểm heuristic của v) + mạng(x_v)`. Lớp cuối của mạng khởi tạo bằng 0, `a` khớp bằng bình phương tối thiểu.
+Mạng chỉ phải học phần heuristic nói sai. Trước lần học đầu tiên policy là đúng heuristic.
+
+**Nhãn.**
+
+- Từ ngày tiêu tiền cuối cùng trở đi: kết quả thật của `v` đến hết ván. Đây là nhãn Monte Carlo, đúng định nghĩa.
+- Các ngày trước đó: `ρ_v hôm nay + F(v | h', ∅)`. Đây là nhãn bootstrap, vì sau đó ván có tiêu thêm.
+- Khi train, tổng tiền được tiêu trong ván là ngẫu nhiên, có ván bỏ phí phần còn lại. Nhờ vậy có nhãn Monte Carlo ở mọi mức tiêu.
+
+### 3.2. Tiền để dành: `G(h, A, b)`
+
+Từ một bước chuyển thật `h → h'`, tính được nhãn cho **mọi** mức `b`, không cần chơi thêm:
+
+```
+nhãn G(h, A, b) = Ŵ(h'(∅), b) = max { ΔF̂(h', A') + Ĝ(h', A', b') + D̂(h', A', M', b') }
+                                (A', M'), tổng chi ≤ b
+```
+
+Phép `max` do solver và các mạng hiện có tính. Env không được gọi lại và không bị sao chép.
+
+- **Đầu vào:** `b`, số ngày còn lại, phản ứng từng nhóm và độ chắc chắn, số người còn có thể tác động, tóm tắt trạng thái sau `A`.
+- **Ràng buộc:** `G(b = 0) = 0` và `G` không giảm theo `b`. Không ép lợi ích biên giảm dần, vì khi có ngưỡng hai suất có thể đáng hơn gấp đôi một suất.
+- **Tiền lẻ:** `b` được làm tròn xuống mức can thiệp mua được, vì tiền thừa vô giá trị.
+- **Thứ tự học:** lặp vài vòng, bắt đầu từ `G = 0`. Sau vòng `i`, `G` nhìn trước được `i` lần tiêu tiền.
+
+### 3.3. Thông tin: `D(h, A, M, b)`
+
+`D = Σ d(v)` trên các đối tượng được `M` phủ, mỗi đối tượng tính một lần. Nhãn của một lần mua thật:
+
+```
+nhãn D = điểm kế hoạch tốt nhất khi có báo cáo
+       − điểm kế hoạch sẽ chọn nếu không có báo cáo
+```
+
+Cả hai đều được chấm bằng mạng **đã thấy** báo cáo, cùng mức tiền `b`. Nhãn này không âm và có cùng kỳ vọng với định nghĩa ở mục 2 khi mạng chấm đúng.
+Báo cáo không làm đổi kế hoạch thì nhãn bằng 0.
+
+**Giới hạn:** tổng `d(v)` không biểu diễn được trường hợp hai báo cáo chỉ có ích khi đi cùng nhau.
+Ví dụ: một báo cáo nhiễu chưa đủ để đổi kế hoạch, nhưng hai báo cáo cùng chiều thì đủ. Bản đầu chấp nhận giới hạn này.
+
+### 3.4. Chống lạc quan quá mức
+
+Lấy `max` trên điểm dự đoán sẽ chọn trúng chỗ mạng đoán lố. Cách xử lý:
+
+- Hai bộ mạng học trên hai nửa số ván. Bộ này chọn phương án, bộ kia chấm, để tạo nhãn `G` và `D`.
+- Sau mỗi vòng, so tổng điểm dự đoán với reward thật của ván, theo từng mức tiền để dành. Nếu lệch có hệ thống thì hiệu chỉnh `G` bằng một hệ số.
+
+## 4. Chọn hành động mỗi ngày
+
+```
+1. Đọc h, k. Với mỗi mức tiêu m = 0, 1, …, k (lưới thưa khi k lớn):
+2.    Tạo các tập A có chi phí m:
+        - theo heuristic
+        - tham lam theo F
+        - tham lam theo tỷ lệ phản ứng quan sát được của từng nhóm
+3.    Với mỗi A, thêm dần điểm theo dõi theo độ phủ giá trị d, đến khi hết tiền cho phép.
+4. Chấm mọi cặp bằng ΔF + G + D. Chốt cặp cao nhất trước khi thấy kết quả.
+5. Nhận reward, Y, Z. Hôm sau làm lại từ đầu.
+```
+
+Mức `m = 0` là chờ. Không có luật nào bắt phải tiêu, phải đo, hay phải giữ tiền.
+
+**Solver theo env.** Chỉ bước 2 thay đổi:
+
+| Env | Tạo `A` |
+|---|---|
+| AIM | Tham lam trên đồ thị, vì lợi ích của một người phụ thuộc các người đã chọn |
+| Điều trị | Lấy các làng điểm cao nhất |
+| Phân phối hàng | Chọn khu, cửa hàng, số thùng, có phí khu dùng chung |
+| RPP | Chèn điểm vào tuyến, rồi cải thiện thứ tự |
+
+Có thể thay bước 2–4 bằng một MILP chọn `A`, `M` và tiền để dành cùng lúc. Chưa có bằng chứng cách đó tốt hơn trên AIM, nên không đưa vào bản đầu.
+
+## 5. Train
+
+```
+Đầu vào: N ván (mặc định 1000), mỗi ván là một quỹ đạo thật, không chơi lại.
+
+Giai đoạn 1 (40%):  A theo heuristic và ngẫu nhiên. Tổng tiền tiêu và cách chia theo ngày ngẫu nhiên.
+                    Một phần ván có mua báo cáo.
+                    → học F, rồi lặp G, rồi học D.
+Giai đoạn 2 (30%):  chơi theo Q hiện tại, có nhiễu ở A và ở mức tiêu mỗi ngày.
+                    → học lại cả ba trên toàn bộ dữ liệu.
+Giai đoạn 3 (30%):  chơi theo Q, nhiễu nhỏ hơn. → học lại lần cuối và kiểm tra hiệu chỉnh.
+```
+
+Agent không nhận luật ẩn, họ luật, trạng thái ẩn hay seed. Mọi chỉnh sửa chỉ dựa trên instance phát triển.
+
+## 6. Có phải RL không?
+
+Có. Đây là **value-based RL** trên lịch sử công khai:
+
+- `W` thỏa một phương trình Bellman (mục 2), `G` được học bằng fitted Q-iteration trên phương trình đó.
+- `F` là đánh giá policy "không tiêu nữa", học bằng Monte Carlo và bootstrap.
+- Policy là `argmax` của Q, được cải thiện qua các vòng tự chơi có thăm dò.
+
+## 7. Quan hệ với các hướng khác
+
+| | Giống | Khác |
+|---|---|---|
+| INTACT | Chọn cả cặp `(A, M)`, tách giá trị cơ sở và giá trị báo cáo | Không có intent và decoder. Học theo từng đối tượng, không học từ tổng điểm cả ván |
+| [SEQUOIA](https://arxiv.org/abs/2503.01919) | Học giá trị, solver tìm hành động tổ hợp | Có luật ẩn, mua thông tin, và ngân sách dùng chung cho cả ván |
+| [LSFlow](https://arxiv.org/abs/2601.22211), [SRL](https://arxiv.org/abs/2505.19053) | Solver bảo đảm hành động hợp lệ | Không có mạng policy riêng |
+| World model | | Không học mô hình chuyển trạng thái và không mô phỏng |
+
+Ý "hôm nay ưu tiên lợi ích hay thông tin" của intent giờ là kết quả của việc so `ΔF`, `G` và `D`, không phải một module.
+Nếu `G` học không ổn định, world model là phương án dự phòng: học xác suất đổi trạng thái mỗi ngày rồi mô phỏng để ước lượng `W`.
+
+## 8. Kiểm chứng
+
+**Đối chứng**, dùng cùng dữ liệu train nếu có thể:
+
+| Bản | Trả lời câu hỏi |
+|---|---|
+| Lịch chia tiền cố định (bản hiện tại) | Tự quyết mức tiêu mỗi ngày có hơn không? |
+| Tiêu hết ngày đầu | Để dành tiền đáng bao nhiêu? |
+| Không mua, mua một nửa, mua nhưng bị giấu | Báo cáo có đáng tiền không? |
+| Chọn `A` trước rồi mới chọn `M` | Chọn cùng lúc có ích không? |
+| Che phản ứng của nhóm | Học luật ẩn đáng bao nhiêu? |
+| Heuristic, WS-Option, Bayes | Mốc ngoài |
+
+**Tiêu chí đặt trước:**
+
+- Bản một hàm Q chỉ thay lịch cố định nếu tốt hơn trên instance mới, trung bình 6 cấu hình AIM, với khoảng tin cậy 95% không chứa 0. Nếu không, giữ lịch cố định và báo kết quả âm.
+- Trên AIM, tỷ lệ mua phải gần 0 khi báo cáo không đáng tiền. Trên env điều trị giá 0,1, bản có mua phải hơn bản không mua.
+- Không chỉnh env sau khi xem kết quả của phương pháp.
+
+## 9. Đã có gì, còn thiếu gì
+
+| Phần | AIM (`JointEnvs/aim_learn.py`) | Điều trị (`JointEnvs/residual.py`) |
+|---|---|---|
+| Nền heuristic + học theo từng đối tượng | Có. Nhãn hiện dùng một giá `c` cho mỗi lần can thiệp sau, chưa phải `F` thụ động | Có, nhãn 5 ngày cộng giá `c` |
+| `D` bằng tổng `d(v)` | Có | Có |
+| `G` học được | **Chưa.** Đang dùng lịch cố định chọn từ các lịch thử ngẫu nhiên | **Chưa.** Đang giả định chi đều |
+| Hai bộ mạng, hiệu chỉnh | **Chưa** | **Chưa** |
+
+**Rủi ro đã biết:**
+
+- **Env điều trị.** Mốc "không tiêu nữa" rất xa cách chơi thật, vì ngày nào cũng cần điều trị. Công thức vẫn đúng, nhưng `G` sẽ phải gánh phần lớn giá trị và khó học.
+  Có thể phải đổi mốc thành "tiếp tục theo heuristic". Khi đó `V0`, `ΔF` và nhãn đều phải định nghĩa lại theo mốc mới, và lợi ích của `A` không còn tách khỏi tiền còn lại.
+- **Sai số cộng dồn.** `G` học từ `F` và chính nó, nên sai ở `F` sẽ truyền sang quyết định giữ tiền.
+- **RPP.** Env chưa trả lợi nhuận từng điểm đã ghé. Phải bổ sung trước khi dùng `F`.
