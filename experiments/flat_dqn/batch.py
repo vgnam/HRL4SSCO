@@ -20,6 +20,14 @@ Wave 4: larger instances, ten seeds.  AIM and RPP trained and tested on 500 node
 Wave 5: RPP trained and tested on 200 nodes with the (T, K) of the n = 100 table.
 Wave 6: INTACT (experiments/intact/main.py) on every table: AIM n = 200 and 500, RPP n = 100, 200 and
         500, six DSIRP settings, four DDWP settings, ten seeds each.
+Wave 7: WS-option and flat DQN with 2,000 training episodes on the 30 cells of wave 6 (not WS-option on
+        RPP n = 100, which exists).  The flat DQN learns after every 4th step here (the user's choice, for
+        time), after every step in the 200-episode waves; on DDWP that is the 4th, 8th, 12th and 16th step of a day.
+Wave 8: INTACT-RL from random weights with 200 and with 2,000 training episodes on the same cells.
+Wave 9: WS-option, flat DQN and INTACT-RL on DDWP with 2,000 training episodes, trained and tested with the improved
+        routes of good_routes.py (with_routes.py) instead of the plain insertion heuristic.
+Wave 10: ML-CO of the DSIRP paper (experiments/mlco) on the 30 instances with 20 and the 30 with 50 customers, one model per instance,
+        with the information the other methods have (history) and with that of the paper's code (paper), three seeds.
 
 A job is skipped when its result file exists, so the command can be repeated after an interruption.
 Several copies may run at once: a job is claimed with a file in <out>/logs before it starts.  After
@@ -48,6 +56,12 @@ SETTINGS = dict(dsirp=('p200_h10', 'p400_h10', 'p200_h6', 'p400_h6', 'n20', 'n50
 LARGE = ('n20', 'n50')                                    # settings added in wave 4
 TK_LARGE = ((10, 25), (10, 50), (20, 10), (20, 25))       # AIM and RPP on 500 nodes: two horizons, K = 2%..10% of the nodes
 N_LARGE, N_TEST_LARGE = 500, 100
+RL_SETTINGS = {200: ['--set', 'BATCH=10', 'ENT_B=0.06', 'LR=0.002', 'VALS=2'],       # chosen on validation instances with training seeds 52 and 53
+               2000: ['--set', 'BATCH=20', 'ENT_B=0.06', 'LR=0.002', 'VALS=4']}
+ROUTE_STEPS = 15                                          # good_routes.py: ruin-and-recreate steps per request of a wave
+GOOD_MINUTES = dict(ws=dict(TW2=160, TW8=170, DL2=65, TW2u=240), flat=dict(TW2=115, TW8=130, DL2=75, TW2u=155),
+                    rl=dict(TW2=130, TW8=130, DL2=95, TW2u=150))           # one Kaggle core, 4 jobs at a time (estimates)
+MLCO_MINUTES = {20: 12, 50: 35}                           # per instance, one Kaggle core, 4 jobs at a time (estimates)
 N_MID = 200                                               # RPP also on 200 nodes, with the (T, K) of the n = 100 table
 
 
@@ -220,6 +234,76 @@ def job_list(out, seeds, device='cpu'):
             for problem in ('aim', 'rpp'):
                 intact_job(f'{problem}{N_LARGE}_T{T}_K{K}_s{s}', 30, '--problem', problem, '--n', N_LARGE, '--T', T,
                            '--K', K, '--seed', s, '--n-test', N_TEST_LARGE)
+
+    # ---- waves 7 and 8: 2,000 training episodes for every method, INTACT-RL (experiments/intact/main_rl.py) also with 200.
+    # One seed after the other, so that a stopped round leaves complete seeds.  minutes: one Kaggle core, 4 jobs at a time
+    def long_flat(name, seconds, *args):
+        """seconds: measured there for 60 episodes that learn after every step with the slower sparse product."""
+        add(f'flat2k4_{name}', py + [HERE / 'run.py', *args, '--episodes', 2000, '--learn-every', 4, *gpu(args[1], args[args.index('--config') + 1] if '--config' in args else ''),
+                                    '--out', out / 'flat_dqn_e2000_u4' / name], out / 'flat_dqn_e2000_u4' / name / 'result.json',
+            4 + seconds / 60 * 2000 / 60 * .3, wave=7)
+
+    def long_ws(job, minutes):
+        folder = out / 'ws_paper_e2000'
+        add('ws2k_' + job['id'], py + [driver, '--one', json.dumps(job), '--out', folder, '--src', WORKTREE, '--threads', 1],
+            folder / job['id'] / 'result.json', minutes, wave=7)
+
+    def rl_job(name, episodes, minutes, *args):
+        folder = out / f'intact_rl_e{episodes}' / name
+        add(f'rl{"2k" if episodes == 2000 else episodes}_{name}', py + [WORKTREE / 'experiments' / 'intact' / 'main_rl.py', *args, '--init', 'none',
+            '--episodes', episodes, *RL_SETTINGS[episodes], '--out', folder], folder / 'result.json', minutes, wave=8)
+
+    ws_train = dict(aim200=(6.5, 7.7, 8.7, 5.9), aim500=(18.2, 25.4, 13.7, 28.4), rpp200=(1.1, 1.7, 2.1, 1.3), rpp500=(7.8, 12.2, 4.8, 12.5))
+    ws_test = dict(aim200=(1.1, 2.6, 4.2, .9), aim500=(23.7, 45, 6.9, 19.5), rpp200=(.5, 1, 1.5, .7), rpp500=(3.1, 8, 1.9, 4.2))
+    flat_60 = dict(aim200=(164, 230, 312, 229), aim500=(738, 1315, 644, 975), rpp100=(109, 164, 212, 157), rpp200=(175, 309, 389, 306),
+                   rpp500=(859, 1093, 736, 1117), TW2=704, TW8=806, DL2=379, TW2u=915, n20=200, n50=832)
+    for s in ROUTING_SEEDS:
+        for cell in ('aim200', 'aim500', 'rpp100', 'rpp200', 'rpp500'):
+            problem, n = cell[:3], int(cell[3:])
+            label = problem + ('' if n == dict(aim=200, rpp=100)[problem] else str(n))
+            for i, (T, K) in enumerate(TK_LARGE if n == N_LARGE else TK):
+                name, size = f'{label}_T{T}_K{K}_s{s}', ['--problem', problem, '--n', n, '--T', T, '--K', K, '--seed', s]
+                long_flat(name, flat_60[cell][i], *size)
+                if cell != 'rpp100':                      # there the run with 20 x 100 episodes exists (ws_rpp_it100)
+                    job = dict(id=f'{label}_ws_T{T}_K{K}_s{s}', kind=f'{problem}_ws', T=T, K=K, seed=s, n_train=n, test_n=[n],
+                               n_test={str(n): 100}, epochs=20, iters=100)
+                    long_ws(dict(job, sleep=[1, 2], pairs='ws') if problem == 'aim' else job, ws_train[cell][i] * 12 + ws_test[cell][i])
+                for episodes in RL_SETTINGS:
+                    rl_job(name, episodes, (12 if n == N_LARGE else 5) * episodes / 200, *size)
+        for task, extra in (('dsirp', []), ('ddwp', ['--max-updates-per-day', 16])):
+            for setting in SETTINGS[task]:
+                here = task == 'dsirp' and setting not in LARGE            # needs the DSIRP files of the main checkout
+                first, name = len(jobs), f'{task}_{setting}_s{s}'
+                size = ['--problem', task, '--config', setting, '--seed', s]
+                long_flat(name, flat_60.get(setting, 150), *size, *extra)
+                folder = out / f'ws_routing_e2000_{task}_{setting}'
+                add(f'ws2k_{name}', py + [HERE / 'ws_routing_seed.py', main, task, s, folder, setting, 100],
+                    folder / 'experiments/runs' / f'ws_routing_{s}' / task / 'test.csv',
+                    dict(DL2=60, ddwp=150, n50=70).get(setting if setting in ('DL2', 'n50') else task, 30), wave=7)
+                for episodes in RL_SETTINGS:
+                    rl_job(name, episodes, dict(ddwp=10, n50=10).get(setting if setting in LARGE else task, 5) * episodes / 200, *size)
+                for j in jobs[first:]:
+                    j['kaggle'] = not here
+    routes = [HERE / 'with_routes.py', ROUTE_STEPS]
+    for s in ROUTING_SEEDS:
+        for setting in SETTINGS['ddwp']:
+            name, size = f'ddwp_{setting}_s{s}', ['--problem', 'ddwp', '--config', setting, '--seed', s]
+            folder = out / f'ws_routing_good_{setting}'
+            add(f'good_ws_{name}', py + routes + [HERE / 'ws_routing_seed.py', main, 'ddwp', s, folder, setting, 100],
+                folder / 'experiments/runs' / f'ws_routing_{s}' / 'ddwp/test.csv', GOOD_MINUTES['ws'][setting], wave=9)
+            folder = out / 'flat_dqn_good' / name
+            add(f'good_flat_{name}', py + routes + [HERE / 'run.py', *size, '--episodes', 2000, '--learn-every', 4, '--max-updates-per-day', 16,
+                '--out', folder], folder / 'result.json', GOOD_MINUTES['flat'][setting], wave=9)
+            folder = out / 'intact_rl_good' / name
+            add(f'good_rl_{name}', py + routes + [WORKTREE / 'experiments' / 'intact' / 'main_rl.py', *size, '--init', 'none', '--episodes', 2000,
+                *RL_SETTINGS[2000], '--out', folder], folder / 'result.json', GOOD_MINUTES['rl'][setting], wave=9)
+    for s in ROUTING_SEEDS[:3]:
+        for source in ('history', 'paper'):
+            for n in (50, 20):
+                for i in range(30):
+                    folder = out / 'mlco' / f'{source}_n{n}_s{s}' / f'{i:02d}'
+                    add(f'mlco_{source}_n{n}_s{s}_i{i:02d}', py + [WORKTREE / 'experiments' / 'mlco' / 'mlco.py', '--n', n, '--instance', i, '--source', source,
+                        '--seed', s, '--max-hours', 3, '--out', folder], folder / 'result.json', MLCO_MINUTES[n], wave=10)
     return jobs
 
 
@@ -230,9 +314,10 @@ def main():
     ap.add_argument('--seeds', default=','.join(map(str, SEEDS)))
     ap.add_argument('--only', default='', help='comma-separated prefixes of job ids')
     ap.add_argument('--ids', default='', help='comma-separated job ids, or @file with a JSON list; run in this order')
-    ap.add_argument('--wave', type=int, default=0, help='1 to 6; 0 = all')
+    ap.add_argument('--wave', type=int, default=0, help='1 to 10; 0 = all')
     ap.add_argument('--device', default='cpu', help='cpu, cuda or auto for the flat DQN (not used on DSIRP)')
     ap.add_argument('--stop-after-hours', type=float, default=0, help='start no new job after this long')
+    ap.add_argument('--limit-hours', type=float, default=0, help='start no job whose estimate ends after this')
     ap.add_argument('--archive', default='', help='zip of --out, refreshed after every job')
     ap.add_argument('--echo', type=int, default=0, help='print the last lines of every finished job')
     ap.add_argument('--clear-claims', action='store_true', help='forget the claims of unfinished jobs, then exit')
@@ -278,6 +363,9 @@ def main():
 
     def launch(job):
         if a.stop_after_hours and time.time() - t0 > a.stop_after_hours * 3600:
+            return skipped.append(job['id'])
+        estimate = (job['gpu'] if a.device != 'cpu' and job.get('gpu') else job['minutes']) / 60
+        if a.limit_hours and (time.time() - t0) / 3600 + estimate > a.limit_hours:
             return skipped.append(job['id'])
         claim = logs / (job['id'] + '.claim')
         try:

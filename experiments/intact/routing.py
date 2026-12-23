@@ -264,7 +264,9 @@ class DSIRPState:
 
 
 class DSIRP(Problem):
-    d, State = 4, DSIRPState
+    # One customer per decoder pass: `valid` checks the vehicle's room for one more customer at a time, so several drawn
+    # in the same pass can overload it together.  Up to 64 customers a period this was the default already.
+    d, State, max_steps = 4, DSIRPState, 1 << 30
 
     def __init__(self, root, config=''):
         super().__init__(root, 'dsirp', config)

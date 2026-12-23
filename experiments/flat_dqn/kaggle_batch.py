@@ -11,12 +11,11 @@ addressed by line number.  Tokens are never printed and never written anywhere.
   watch    --tokens F --state S --dest DIR              wait, download the output of finished kernels
   logs     --tokens F --state S
 
-What goes where: the flat DQN of AIM, RPP and DDWP runs on GPU kernels (measured about 3 times
-faster than on a CPU); WS-option and the rules run on CPU kernels (measured slower on a GPU).  An
-account that is running anything else is never used.
-
-DSIRP stays on the local machine: its 30 instances are 80 MB of JSON, too much for a script kernel,
-and its jobs are the cheap ones (python batch.py --wave 2 --only ws_dsirp,flat_dsirp).
+Adapted from the driver of the 200-episode rounds for waves 7 to 9 of batch.py.  GPU kernels take flat
+DQN jobs only (measured about 3 times faster than on a CPU; WS-option is slower on a GPU); when the GPU
+quota is short the flat DQN runs on CPU kernels too.  An account that is running anything else is never
+used.  DSIRP with 10 customers stays on the local machine: its 30 instances are 80 MB of JSON, too much
+for a script kernel.
 
 The bundle holds the authors' IM/ and RPP/ code, this folder, experiments/ws_paper/ws_paper.py and,
 from the main checkout, experiments/ws_routing, experiments/ws_source/DSR (the networks its agent
@@ -38,12 +37,8 @@ sys.path[:0] = [str(HERE), str(WORKTREE / 'experiments' / 'ws_paper')]
 import batch  # noqa: E402
 import kaggle_run as kr  # noqa: E402
 
-PREFIX = 'baseline-batch'
-GPU_JOBS = ('flat_aim', 'flat_rpp', 'flat_ddwp')
-GPU_SPEEDUP = 3.0                 # measured on a laptop GPU; only used to balance the kernels
-SMOKE_CPU = ['ws_ddwp_s42', 'rules_ddwp', 'rules_ddwp_TW8', 'rules_ddwp_DL2', 'rules_ddwp_TW2u', 'rpp_ws_T20_K10_s47']
-SMOKE_GPU = ['flat_ddwp_s47', 'flat_ddwp_TW8_s42', 'flat_aim_T10_K10_s47', 'flat_rpp_T10_K10_s47']
-
+PREFIX = 'ssco-long'              # another name than the 200-episode rounds: their kernels count as somebody else's
+WORKERS = 4
 KERNEL = '''# Baseline batch: unpack the code bundle and run a list of jobs of experiments/flat_dqn/batch.py.
 import base64, io, json, os, subprocess, sys, zipfile
 ARGS = %(args)r
@@ -76,6 +71,7 @@ def bundle():
     files.append((WORKTREE / 'experiments/ws_paper/ws_paper.py', 'experiments/ws_paper/ws_paper.py'))
     files += [(f, f'experiments/flat_dqn/{f.name}') for f in sorted(HERE.glob('*.py')) if f.name != 'kaggle_batch.py']
     files += [(f, f'experiments/intact/{f.name}') for f in sorted((HERE.parent / 'intact').glob('*.py'))]
+    files += [(f, f'experiments/mlco/{f.name}') for f in sorted((HERE.parent / 'mlco').glob('*.py'))]
     files.append((HERE.parent / 'prophet_unlearned.py', 'experiments/prophet_unlearned.py'))   # intact/aim.py imports it
     for folder in ('experiments/ws_routing', 'experiments/ws_source/DSR'):
         files += [(f, f'{folder}/{f.name}') for f in sorted((main / folder).glob('*.py'))]
@@ -92,29 +88,38 @@ def bundle():
     return buf.getvalue(), [name for _, name in files]
 
 
-def is_gpu(job_id):
-    return job_id.startswith(GPU_JOBS)
+def finished(folder):
+    """Ids of the jobs whose result file is in `folder` (the layout of batch.py --out)."""
+    return {j['id'] for j in batch.job_list(Path(folder).resolve(), list(batch.SEEDS)) if Path(j['done']).exists()}
 
 
-def weight(job):                                          # rough kernel minutes with 4 jobs at a time
-    return job['minutes'] / GPU_SPEEDUP if is_gpu(job['id']) else job['minutes'] * 1.3
+def plan(n_cpu, n_gpu, excluded, waves=(7, 8), tag='', only='', cap=10.0, gpu_cap=9.0, gpu_only=''):
+    """Jobs in the order of batch.py (seed after seed) go to the least loaded worker with room for them.
 
-
-def plan(n_cpu, n_gpu, excluded, waves=(2, 3), tag='', only=''):
-    jobs = [j for j in batch.job_list(Path('x'), list(batch.SEEDS)) if j['wave'] in waves
-            and j['id'] not in excluded and not j['id'].startswith('rules_') and j.get('kaggle', 'dsirp' not in j['id'])
-            and j['id'].startswith(tuple(only.split(',')))]    # '' is a prefix of every id
-    kernels = []
-    for kind, count, pick in (('c', n_cpu, lambda j: not is_gpu(j['id'])), ('g', n_gpu, lambda j: is_gpu(j['id']))):
-        bins = [dict(slug=f'{PREFIX}-{tag}{kind}{i + 1}', gpu=kind == 'g', ids=[], weight=0.0) for i in range(count)]
-        for job in sorted(filter(pick, jobs), key=lambda j: -weight(j)):   # longest first, into the lightest kernel
-            if not bins:
-                raise SystemExit(f'no {kind} kernel for {job["id"]}')
-            b = min(bins, key=lambda b: b['weight'])
-            b['ids'].append(job['id'])
-            b['weight'] += weight(job)
-        kernels += bins
-    return kernels
+    GPU kernels take the flat DQN jobs that have a time for a shared T4, those starting with --gpu-only; CPU kernels
+    take what is left.  Jobs without room are left for the next round.  Returns the kernels and the ids left over.
+    """
+    jobs = [j for j in batch.job_list(Path('x'), list(batch.SEEDS)) if j['wave'] in waves and j['id'] not in excluded
+            and j.get('kaggle', True) and j['id'].startswith(tuple(only.split(',')))]
+    kernels, left = [], jobs
+    for kind, count, hours in (('g', n_gpu, gpu_cap), ('c', n_cpu, cap)):
+        bins = [dict(slug=f'{PREFIX}-{tag}{kind}{i + 1}', gpu=kind == 'g', load=[0.0] * WORKERS, jobs=[]) for i in range(count)]
+        rest = []
+        for j in left:
+            minutes = j.get('gpu') if kind == 'g' else j['minutes']
+            slot = min(((b['load'][w], i, w) for i, b in enumerate(bins) for w in range(WORKERS)), default=None)
+            if slot is None or not minutes or (kind == 'g' and not j['id'].startswith(tuple(gpu_only.split(',')))) \
+                    or slot[0] + minutes > hours * 60:
+                rest.append(j)
+                continue
+            b = bins[slot[1]]
+            b['load'][slot[2]] += minutes
+            b['jobs'].append((minutes, j['id']))
+        for b in bins:                                     # longest first: no long job starts late
+            b['ids'] = [i for _, i in sorted(b.pop('jobs'), key=lambda x: -x[0])]
+            b['weight'] = sum(b.pop('load'))
+        kernels, left = kernels + [b for b in bins if b['ids']], rest
+    return kernels, [j['id'] for j in left]
 
 
 def excluded_ids(paths):
@@ -138,20 +143,27 @@ def cmd_payload(a):
         print('unpacked to', a.to)
 
 
+def the_plan(a):
+    done = finished(a.results) if a.results else set()
+    kernels, left = plan(a.cpu, a.gpu, excluded_ids(a.exclude) | done, waves_of(a), a.tag, a.only, a.cap_hours, a.gpu_cap_hours, a.gpu_only)
+    if a.ids:                                             # exactly these jobs, one kernel
+        kernels, left = [dict(slug=f'{PREFIX}-{a.tag}{"g" if a.gpu else "c"}1', gpu=bool(a.gpu), ids=a.ids.split(','), weight=0.0)], []
+    return kernels, left
+
+
 def cmd_plan(a):
-    for k in plan(a.cpu, a.gpu, excluded_ids(a.exclude), waves_of(a), a.tag, a.only):
-        print(f'{k["slug"]}: {len(k["ids"])} jobs, about {k["weight"] / 4 / 60:.1f} h with 4 at a time')
+    kernels, left = the_plan(a)
+    for k in kernels:
+        print(f'{k["slug"]}: {len(k["ids"])} jobs, about {k["weight"] / WORKERS / 60:.1f} h with {WORKERS} at a time')
         if a.verbose:
             print('   ' + ' '.join(k['ids']))
+    print(f'{len(left)} jobs left for a later round')
 
 
 def cmd_push(a):
     toks = kr.tokens(a.tokens)
-    if a.smoke:
-        kernels = [dict(slug=f'{PREFIX}-smoke-c', gpu=False, ids=SMOKE_CPU),
-                   dict(slug=f'{PREFIX}-smoke-g', gpu=True, ids=SMOKE_GPU)]
-    else:
-        kernels = plan(a.cpu, a.gpu, excluded_ids(a.exclude), waves_of(a), a.tag, a.only)
+    kernels, left = the_plan(a)
+    print(f'{len(kernels)} kernels, {len(left)} jobs left for a later round')
     accounts = dict(c=[int(x) for x in a.cpu_accounts.split(',') if x], g=[int(x) for x in a.gpu_accounts.split(',') if x])
     turn = dict(c=0, g=0)
     blob = base64.b64encode(bundle()[0]).decode()
@@ -176,16 +188,19 @@ def cmd_push(a):
         else:
             print(f'{k["slug"]}: every account of its kind is busy -> not pushed')
             continue
-        args = ['--workers', '4', '--stop-after-hours', str(a.stop_after_hours), '--device', 'auto' if k['gpu'] else 'cpu']
-        if a.smoke:
-            args += ['--echo', '6']
+        args = ['--workers', str(WORKERS), '--stop-after-hours', str(a.stop_after_hours), '--limit-hours', '11.4',
+                '--device', 'auto' if k['gpu'] else 'cpu']
         folder = Path(tempfile.mkdtemp(prefix='kgpush'))
         (folder / 'main.py').write_text(KERNEL % dict(args=args, ids=k['ids'], payload=blob), encoding='utf-8')
         (folder / 'kernel-metadata.json').write_text(json.dumps(dict(
             id=f'{user}/{k["slug"]}', title=k['slug'], code_file='main.py', language='python',
             kernel_type='script', is_private=True, enable_gpu=k['gpu'], enable_tpu=False, enable_internet=False,
             dataset_sources=[], competition_sources=[], kernel_sources=[], model_sources=[])))
-        r = api.kernels_push(str(folder))
+        try:
+            r = api.kernels_push(str(folder))
+        except Exception as e:  # noqa  (one refusal must not lose the record of the others)
+            print(f'acc{acc}: {k["slug"]} refused: {type(e).__name__} {str(e)[:200]}')
+            continue
         print(f'acc{acc}: pushed {k["slug"]} ({len(k["ids"])} jobs, {"GPU" if k["gpu"] else "CPU"}) '
               f'version {r.version_number} error={r.error!r}')
         if not r.error:
@@ -202,17 +217,21 @@ if __name__ == '__main__':
     ap.add_argument('--tokens')
     ap.add_argument('--cpu-accounts', default='')
     ap.add_argument('--gpu-accounts', default='')
-    ap.add_argument('--cpu', type=int, default=6, help='number of CPU kernels')
-    ap.add_argument('--gpu', type=int, default=3, help='number of GPU kernels')
+    ap.add_argument('--cpu', type=int, default=0, help='number of CPU kernels')
+    ap.add_argument('--gpu', type=int, default=0, help='number of GPU kernels')
     ap.add_argument('--exclude', default='', help='state files whose jobs are left out, comma-separated')
-    ap.add_argument('--smoke', action='store_true', help='two small kernels that exercise every kind of job')
+    ap.add_argument('--ids', default='', help='push exactly these jobs as one kernel (a GPU kernel with --gpu 1)')
+    ap.add_argument('--results', default='', help='folder of collected results: finished jobs are left out')
+    ap.add_argument('--cap-hours', type=float, default=10.0, help='planned length of a CPU kernel')
+    ap.add_argument('--gpu-cap-hours', type=float, default=9.0)
+    ap.add_argument('--gpu-only', default='flat2k4_', help='prefixes of the jobs that may use a GPU kernel')
     ap.add_argument('--stop-after-hours', type=float, default=10.5)
-    ap.add_argument('--waves', default='2,3', help='waves of batch.py to plan, comma-separated')
+    ap.add_argument('--waves', default='7,8', help='waves of batch.py to plan, comma-separated')
     ap.add_argument('--only', default='', help='comma-separated prefixes of job ids to plan')
     ap.add_argument('--skip-pushed', action='store_true', help='leave out kernels that the state file already lists')
     ap.add_argument('--tag', default='', help='put into the kernel names, so that a new round does not replace an old one')
-    ap.add_argument('--state', default=str(WORKTREE / 'experiments/runs_baselines/kaggle/state.json'))
-    ap.add_argument('--dest', default=str(WORKTREE / 'experiments/runs_baselines/kaggle'))
+    ap.add_argument('--state', default=str(WORKTREE / 'experiments/runs_long/kaggle/state.json'))
+    ap.add_argument('--dest', default=str(WORKTREE / 'experiments/runs_long/kaggle'))
     ap.add_argument('--to', default='')
     ap.add_argument('--verbose', action='store_true')
     ap.add_argument('--interval', type=int, default=300)

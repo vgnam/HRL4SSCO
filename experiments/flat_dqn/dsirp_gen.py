@@ -52,7 +52,8 @@ KICKS = 40
 # sha256 of the 30 instances of a size (see digest); set after the first run, checked on every machine
 EXPECTED = {10: '73a934f0e2e40ad2f924d721d502bcaa42bd3758f698750bcbaf6e680a79ac01',
             20: '05914448f839790990506db5d1135927bfcac8895d22a874bdb2c2545fae6d1a',
-            50: 'e907171f9fb14225a7157c96a8999234ff14d862e04019e8e6b5b154b34a6e99'}
+            50: 'e907171f9fb14225a7157c96a8999234ff14d862e04019e8e6b5b154b34a6e99',
+            100: 'b80244ce2df2e81fbb818fb24910038bb286d017e231e8d91a63a803838000b1'}
 
 
 def truncated(rng, mean, sd, high, size):

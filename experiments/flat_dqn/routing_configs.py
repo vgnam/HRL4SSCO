@@ -4,7 +4,7 @@ DSIRP   p200_h10   shortage penalty 200 x holding cost, 10 periods    (the setti
         p400_h10   shortage penalty 400 x holding cost ("high" in the DSIRP paper)
         p200_h6    the first 6 periods only (the paper's shorter evaluation horizon)
         p400_h6
-        n20, n50   20 and 50 customers, penalty 200, 10 periods.  The released data set has 10 customers
+        n20, n50, n100   20, 50 and 100 customers, penalty 200, 10 periods.  The released data set has 10 customers
                    in every instance; these are drawn by dsirp_gen.py from the recipe of the paper and
                    their tours are heuristic, not exact (see that file).
 DDWP    TW2        time windows up to 2 h, 75 requests expected in each of 8 waves   (experiments/ws_routing)
@@ -21,11 +21,11 @@ import types
 import numpy as np
 
 DSIRP = dict(p200_h10=(200, 10), p400_h10=(400, 10), p200_h6=(200, 6), p400_h6=(400, 6))
-DSIRP_SIZES = dict(n20=20, n50=50)
+DSIRP_SIZES = dict(n20=20, n50=50, n100=100)
 # Cost scale of a generated size, so that a period's reward has the size it has on the released
 # instances: 3000 (the scale of experiments/ws_routing) x the cost of the best rule at that size
-# (16,545 and 25,343) over its cost on the released instances (11,170), rounded.
-DSIRP_SCALE = {20: 4500., 50: 7000.}
+# (16,545, 25,343 and 36,531) over its cost on the released instances (11,170), rounded.
+DSIRP_SCALE = {20: 4500., 50: 7000., 100: 10000.}
 DDWP = dict(TW2=('TW2', [75] * 8), TW8=('TW8', [75] * 8), DL2=('DL2', [75] * 8),
             TW2u=('TW2', [20, 50, 80, 150, 150, 80, 50, 20]))
 BASE = dict(dsirp='p200_h10', ddwp='TW2')

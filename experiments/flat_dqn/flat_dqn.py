@@ -28,6 +28,7 @@ import random
 
 import numpy as np
 import torch
+from scipy.sparse import csr_matrix
 from torch import nn
 
 NULL = -1
@@ -49,6 +50,43 @@ def to_sparse(matrix):
     return np.stack([rows, cols]).astype(np.int64), matrix[rows, cols].astype(np.float32)
 
 
+class Spread(torch.autograd.Function):
+    """A @ h on the CPU for a fixed sparse A.  Same numbers as torch.sparse.mm, several times faster."""
+
+    @staticmethod
+    def forward(ctx, h, a, at):
+        ctx.at = at
+        return torch.from_numpy(a @ h.numpy())
+
+    @staticmethod
+    def backward(ctx, grad):
+        return torch.from_numpy(ctx.at @ grad.numpy()), None, None
+
+
+class Mix:
+    """A sparse aggregation matrix: scipy on the CPU, a torch sparse tensor on a GPU."""
+
+    def __init__(self, index, weight, size):
+        self.index, self.weight, self.shape, self.coo = index, weight, (size, size), None
+        self.a = self.at = None
+
+    def to(self, dev):
+        if torch.device(dev).type != 'cpu':
+            self.coo = torch.sparse_coo_tensor(torch.from_numpy(self.index), torch.from_numpy(self.weight), self.shape).to(dev)
+        return self
+
+    def __call__(self, h):
+        if h.device.type != 'cpu':
+            return torch.sparse.mm(self.coo, h)
+        if self.a is None:
+            self.a = csr_matrix((self.weight, (self.index[0], self.index[1])), self.shape)
+        if not (torch.is_grad_enabled() and h.requires_grad):
+            return torch.from_numpy(self.a @ h.detach().numpy())
+        if self.at is None:
+            self.at = self.a.T.tocsr()
+        return Spread.apply(h, self.a, self.at)
+
+
 class QNet(nn.Module):
     """Message passing over the task's graph; one Q-value per node plus one for the null action."""
 
@@ -60,13 +98,13 @@ class QNet(nn.Module):
         self.null = nn.Sequential(nn.Linear(hidden + n_glob, hidden), nn.ReLU(), nn.Linear(hidden, 1))
 
     def forward(self, x, adj, glob, real):
-        # x (B, n, F), adj: sparse (B*n, B*n) block-diagonal matrices, glob (B, G),
+        # x (B, n, F), adj: sparse (B*n, B*n) block-diagonal matrices (Mix), glob (B, G),
         # real (B, n) = 1 for nodes that exist
         b, n, _ = x.shape
         h = torch.relu(self.inp(x))
         for layer in self.mp:
             flat = h.reshape(b * n, -1)
-            h = torch.relu(layer(torch.cat([h] + [torch.sparse.mm(a, flat).reshape(b, n, -1) for a in adj], dim=-1)))
+            h = torch.relu(layer(torch.cat([h] + [a(flat).reshape(b, n, -1) for a in adj], dim=-1)))
         h = h * real[..., None]
         pooled = h.sum(1) / real.sum(1, keepdim=True).clamp(min=1.0)
         g = glob[:, None, :].expand(-1, h.shape[1], -1)
@@ -89,8 +127,7 @@ def pack(observations):
         for j, (idx, val) in enumerate(o.adj):
             index[j].append(idx + i * n)
             weight[j].append(val)
-    adj = [torch.sparse_coo_tensor(torch.from_numpy(np.concatenate(ix, axis=1)), torch.from_numpy(np.concatenate(w)),
-                                   (b * n, b * n)) for ix, w in zip(index, weight)]
+    adj = [Mix(np.concatenate(ix, axis=1), np.concatenate(w), b * n) for ix, w in zip(index, weight)]
     glob = np.stack([o.glob for o in observations]).astype(np.float32)
     return (torch.from_numpy(x), adj, torch.from_numpy(glob), torch.from_numpy(real), torch.from_numpy(allowed))
 
