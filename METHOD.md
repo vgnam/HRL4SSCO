@@ -119,6 +119,16 @@ Lỗi thấy ở điều trị, seed 2: mua khoảng 22 báo cáo thì mạng t�
 Mạng coi việc quan sát là nguyên nhân làm giảm ca bệnh. AIM: mạng tưởng tượng 242 nhưng thật là 169.
 Đang sửa: giấu ngẫu nhiên báo cáo khỏi trí nhớ khi fit, và cho nhiều mạng thay nhau sinh ván.
 
+**Nhãn nhóm là thông tin, không phải giả định "cùng nhóm thì cùng luật".** Dạy lại mạng với nhãn đúng, không nhãn, và nhãn xáo ngẫu nhiên
+(sai số đoán ngày mai, thấp hơn là tốt; 1 seed, 300 ván):
+
+| Bài | Nhãn đúng | Không nhãn | Nhãn vô dụng |
+|---|---:|---:|---:|
+| Điều trị K=72 | 0,4282 | 0,4378 | 0,4381 |
+| Phân phối K=40 | 1,5076 | 1,5760 | 1,5785 |
+
+Nhãn vô dụng không làm mạng tệ hơn không nhãn, tức mạng tự học được nhãn có đáng tin không. Nhưng thiếu nhãn có ích thì phần lớn lợi thế đoán luật mất.
+
 ## 0d. WS-Option và Recurrent WS-Option trên RPP, phân phối, điều trị
 
 3 seed, cùng 200 ván test chính thức. Trung bình (chênh lệch so với heuristic chia đều, khoảng tin cậy 95%):

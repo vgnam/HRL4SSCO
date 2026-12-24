@@ -1,0 +1,7 @@
+rpp-20 true 1.9508 1859
+stock-40 true 1.5076 846
+stock-40 none 1.576 798
+stock-40 useless 1.5785 654
+treatment-72 true 0.4282 777
+treatment-72 none 0.4378 694
+treatment-72 useless 0.4381 671
