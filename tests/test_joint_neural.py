@@ -1,12 +1,14 @@
 """Neural world model: declared signals, hidden information, symmetry, likelihood and learning."""
 import copy
+from pathlib import Path
+import tempfile
 import unittest
 
 import numpy as np
 import torch
 
 from JointEnvs.neural import SIGNALS, Batch, Grid, Neural, classes, explorer, features, fit, kind, record
-from JointEnvs.neural_dream import Learner, Store, ghost, play
+from JointEnvs.neural_dream import Learner, Store, ghost, play, train
 from JointEnvs.problems import KINDS, TASKS, start
 
 ONE = ("aim-A", "rpp-20", "stock-40", "treatment-72")
@@ -150,6 +152,22 @@ class DreamTests(unittest.TestCase):
                          torch.Generator().manual_seed(2), True, w) for w in (None, copy.deepcopy(net)))
             for x, y in zip(a["data"][0][2], b["data"][0][2]):
                 np.testing.assert_array_equal(x.y, y.y)
+
+    def test_a_stopped_run_goes_on_to_the_same_result(self):
+        task, kw = "treatment-72", dict(episodes=18, updates=6, steps=20, refit=.5)
+        whole = train(task, 3, **kw)
+        with tempfile.TemporaryDirectory() as d:
+            file = Path(d)/"partial.pt"
+
+            def stop(*a):
+                if a[0] == "model" and a[1] == 1:
+                    raise KeyboardInterrupt
+            with self.assertRaises(KeyboardInterrupt):
+                train(task, 3, save=file, log=stop, **kw)
+            again = train(task, 3, save=file, **kw)
+        self.assertEqual(whole[2], again[2])
+        for a, b in zip(whole[1].parameters(), again[1].parameters()):
+            torch.testing.assert_close(a, b)
 
     def test_real_play_ignores_hidden_state_and_reports_can_be_banned(self):
         for task in ONE:

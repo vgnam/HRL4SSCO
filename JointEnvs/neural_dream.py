@@ -357,25 +357,32 @@ class Learner:
         return float(reward.sum(0).mean())
 
 
-def train(task, seed, episodes=300, updates=240, steps=800, worlds=8, copies=4, members=3, log=lambda *a: None):
+def train(task, seed, episodes=300, updates=240, steps=800, worlds=8, copies=4, members=1, batch=8, lr=2e-3, refit=1., log=lambda *a: None, save=None):
     """A third of the real episodes at random, a third by the actor in training, a third after a refit.
 
     `members` models are fitted on the same episodes. The actor reads the first one; imagined episodes
-    come from each in turn, so that an error of a single model does not pay."""
+    come from each in turn, so that an error of a single model does not pay.
+    refit: share of `steps` for the two later fits. Below 1 they go on from the weights of the fit before.
+    save: file that keeps the state after each part, so that a stopped run can go on."""
     cfg, Kind, ids = TASKS[task], KINDS[kind(task)], seeds(seed, "train", episodes)
     rng, gen = np.random.default_rng([seed, 60]), torch.Generator().manual_seed(seed)
     fake = lambda s: Kind(cfg, ghost(task, Kind.Env(cfg, s)))
-    data, trace, agent = [], [], None
-    for part in range(3):
+    data, trace, agent, crew, first = [], [], None, [], 0
+    if save and Path(save).exists():
+        first, data, trace, agent, crew, rng, gen_state = torch.load(save, weights_only=False)
+        gen.set_state(gen_state)
+        net = crew[0]
+    for part in range(first, 3):
         mine = ids[part*episodes//3:(part+1)*episodes//3]
         if part == 0:
             data = [record(task, s, explorer(rng)) for s in mine]
         else:
             data += play(task, net, [start(task, s) for s in mine], agent.actor, "sample", gen=gen, data=True)["data"]
-        crew = []
+        warm, crew = [c.state_dict() for c in crew] if refit < 1 else [], []
         for m in range(members):
             order = np.random.default_rng([seed, 61, part, m]).permutation(len(data))
-            crew.append(fit(task, [data[i] for i in order], cfg.groups, seed+1000*m, steps=steps,
+            crew.append(fit(task, [data[i] for i in order], cfg.groups, seed+1000*m, batch=batch, lr=lr,
+                            steps=int(steps*refit) if warm else steps, old=warm[m] if warm else None,
                             log=lambda *a: log("model", part, m, *a)).requires_grad_(False))
         net = crew[0]
         if agent is None:
@@ -391,6 +398,9 @@ def train(task, seed, episodes=300, updates=240, steps=800, worlds=8, copies=4, 
             trace.append(round(agent.update(store, worlds*copies, cfg.price/cfg.budget*10), 2))
             if (i+1) % 10 == 0:
                 log("actor", part, i+1, float(np.mean(trace[-10:])))
+        if save and part < 2:
+            torch.save((part+1, data, trace, agent, crew, rng, gen.get_state()), str(save)+".new")
+            Path(str(save)+".new").replace(save)
     return net, agent.actor.eval(), dict(imagined=trace)
 
 
@@ -402,9 +412,11 @@ def run_seed(job):
     prepare(folder, meta)
     if not file.exists():
         net, actor, info = train(task, seed, meta["episodes"], meta["updates"], meta["steps"], members=meta["members"],
+                                 batch=meta["batch"], lr=meta["lr"], refit=meta["refit"], save=folder/"partial.pt",
                                  log=lambda *a: print(task, seed, *a, flush=True))
         (folder/"fit.json").write_text(json.dumps(info), encoding="utf8")
         torch.save([net.state_dict(), actor.state_dict()], file)
+        (folder/"partial.pt").unlink(missing_ok=True)
     parts = torch.load(file, weights_only=True)
     net = Neural(len(parts[0]["mean"]), signals).eval()
     actor = Actor(len(parts[0]["mean"])+4*net.width).eval()
@@ -430,14 +442,17 @@ def main(argv=None):
     p.add_argument("--episodes", type=int, default=300)
     p.add_argument("--updates", type=int, default=240)
     p.add_argument("--steps", type=int, default=1000, help="Adam steps of each fit of the world model")
-    p.add_argument("--members", type=int, default=3, help="World models that imagine episodes")
+    p.add_argument("--batch", type=int, default=8, help="Episodes per step of the world model")
+    p.add_argument("--lr", type=float, default=2e-3)
+    p.add_argument("--refit", type=float, default=1., help="Below 1: later fits go on from the last one, with this share of the steps")
+    p.add_argument("--members", type=int, default=1, help="World models that imagine episodes")
     p.add_argument("--tests", type=int, default=200)
     p.add_argument("--test-seed", type=int, default=20261226)
     p.add_argument("--split", choices=("test", "dev"), default="test")
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--out", type=Path, default=Path("results/neural"))
     a = p.parse_args(argv)
-    jobs = [(dict(task=t, episodes=a.episodes, updates=a.updates, steps=a.steps, members=a.members, tests=a.tests, test_seed=a.test_seed, split=a.split),
+    jobs = [(dict(task=t, episodes=a.episodes, updates=a.updates, steps=a.steps, members=a.members, batch=a.batch, lr=a.lr, refit=a.refit, tests=a.tests, test_seed=a.test_seed, split=a.split),
              s, str(a.out/t/f"s{s}")) for t in a.tasks for s in a.seeds]
     with ProcessPoolExecutor(a.workers) as pool:
         for f in [pool.submit(run_seed, j) for j in jobs]:

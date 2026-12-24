@@ -231,14 +231,17 @@ class Neural(nn.Module):
         return total
 
 
-def fit(task, data, groups, seed, steps=1500, batch=8, lr=2e-3, remember=True, held=.1, log=None):
-    """Adam with cosine decay. The snapshot with the best one-day-ahead loss on held-out training episodes is kept."""
+def fit(task, data, groups, seed, steps=1500, batch=8, lr=2e-3, remember=True, held=.1, log=None, old=None):
+    """Adam with cosine decay. The snapshot with the best one-day-ahead loss on held-out training episodes is kept.
+    `old`: weights to go on from, instead of a new network."""
     torch.manual_seed(seed)
     rng, cut = np.random.default_rng([seed, 50]), max(4, int(len(data)*held))
     train, check = data[cut:], Batch(data[:cut], groups)
     x = np.concatenate([d.x for e in train[:100] for d in e[2]])
     net = Neural(x.shape[1], SIGNALS[kind(task)], remember=remember)
     net.mean[:], net.sd[:] = torch.from_numpy(x.mean(0)), torch.from_numpy(x.std(0).clip(.05))
+    if old:                                  # its input scaling belongs to its weights
+        net.load_state_dict(old)
     opt, best = torch.optim.AdamW(net.parameters(), lr=lr, weight_decay=.01), (np.inf, None)
     count = sum(int((y >= 0).sum()) for y in check.y)
     for i in range(steps):
