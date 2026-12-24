@@ -8,7 +8,7 @@ import torch
 from JointEnvs.aim import AimEnv
 from JointEnvs.aim_check import Planner
 from JointEnvs.aim_learn import MENU, Pair, State, make
-from JointEnvs.aim_reserve import (CONDITIONS, Data, Policy, Reserve, calibrate, decide, random_plan, rollout, run,
+from JointEnvs.aim_reserve import (CONDITIONS, Data, Policy, Reserve, decide, fit_g, random_plan, rollout, run,
                                    sizes, train)
 
 
@@ -27,7 +27,7 @@ class ReserveTests(unittest.TestCase):
     def setUpClass(cls):
         torch.set_num_threads(1)
         cls.cfg = replace(make("E"), n=120, budget=12)
-        cls.policy, cls.fit = train(cls.cfg, 3, 50, 60)
+        cls.policy, cls.fit = train(cls.cfg, 3, 50)
 
     def state(self, seed=5, spend=3):
         steps, _, _ = run(self.cfg, seed, lambda s, t: Pair(tuple(np.flatnonzero(~s.active)[:spend].tolist())
@@ -86,7 +86,7 @@ class ReserveTests(unittest.TestCase):
         steps, final, reports = run(self.cfg, 9, lambda s, t: Pair(
             tuple(np.flatnonzero(~s.active)[:plan.get(t, 0)].tolist())))
         data.add(steps, final, reports)
-        first, second = data.rows[0][:2]
+        first, second = data.rows[:2]
         # Money is spent again on day 3, so the first row only knows who was active before that.
         self.assertEqual(first[1].sum(), steps[3].s.active.sum()-4)
         np.testing.assert_array_equal(first[1], first[3])
@@ -104,12 +104,21 @@ class ReserveTests(unittest.TestCase):
         for k in range(80):
             self.assertEqual((sizes(k)[0], sizes(k)[-1]), (0, k))
 
-    def test_calibration_recovers_the_slope(self):
-        rng = np.random.default_rng(0)
-        g = rng.uniform(10, 60, 400)
-        slope, _ = calibrate(list(zip(.6*g+rng.normal(0, 20, 400), g)))
-        self.assertAlmostEqual(slope, .6, delta=.07)
-        self.assertEqual(calibrate([])[0], 1.)
+    def test_reserve_follows_the_real_returns(self):
+        """With the passive outcome as return, money spent later is worth nothing and G shrinks."""
+        data, p = Data(np.random.default_rng(0)), Policy()
+        p.f, p.trained = self.policy.f, True
+        rng = np.random.default_rng(1)
+        for seed in range(40):
+            plan = random_plan(self.cfg, rng)
+            steps, final, _ = run(self.cfg, seed, lambda s, t: Pair(
+                tuple(np.flatnonzero(~s.active)[:plan[t]].tolist())))
+            data.episodes.append((steps, final))
+        true = fit_g(p, data, self.cfg, 0, np.ones(40))
+        data.episodes = [(steps, np.zeros(1)) for steps, _ in data.episodes]
+        low = fit_g(p, data, self.cfg, 0, np.ones(40))
+        self.assertEqual(true["guess"], low["guess"])
+        self.assertLess(low["fix"][0], true["fix"][0])
 
 
 if __name__ == "__main__":

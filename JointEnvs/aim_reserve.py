@@ -3,11 +3,13 @@
     score(A, M) = dF(h, A) + G(h, A, cash left) + D(h, A, M)
 
 F(v)  probability that person v is active at the end if nothing is spent after A.
-G     what the cash left adds from tomorrow on, learned by fitted Q-iteration.
+G     what the cash left adds from tomorrow on, learned from what later spending really added.
 D     sum of d(v) over the people covered by M.
 
 There is no spending schedule: every day all sizes, 0 included, compete in one argmax.
-F and G are twins trained on two halves of the episodes. One twin selects, the other judges.
+F and G are pairs of networks with different random starts, trained on all episodes and averaged.
+G has no max in its labels. Its first version was a fitted Q-iteration (commit e116ab9): the max
+over noisy scores accumulated from day to day, so waiting looked free, and it was dropped.
 All data are single real trajectories. Hidden laws and states are never read.
 
 `fixed` rows come from aim_learn.py: a schedule picked from a menu after training.
@@ -63,8 +65,12 @@ class Reserve(nn.Module):
         return (nn.functional.softplus(self.body((z-self.mean)/self.sd))*part).sum(1)
 
 
+def correction(left, share):
+    return np.column_stack([np.ones(len(left)), left-.5, share-.5])
+
+
 class Options:
-    """Every (size, seed set) that competes in one state, with its scores by both twins."""
+    """Every (size, seed set) that competes in one state, with its scores by both networks."""
     def __init__(self, sets, total, z):
         self.sets, self.total, self.z = sets, total, z
         self.size = np.array([len(a) for a in sets])
@@ -73,7 +79,7 @@ class Options:
 class Policy:
     def __init__(self):
         self.f, self.g, self.info = [Net(), Net()], [Reserve(), Reserve()], base.Info()
-        self.beta, self.trained, self.informed = 1., False, False
+        self.fix, self.trained, self.informed = np.zeros(3), False, False
 
     @torch.no_grad()
     def people(self, x):
@@ -82,10 +88,11 @@ class Policy:
 
     @torch.no_grad()
     def reserve(self, z, cash, budget):
-        """G by both twins. A fraction of a seed is worth nothing, and so is money after the end."""
+        """G by both networks. A fraction of a seed is worth nothing, and so is money after the end."""
         b = np.floor(np.broadcast_to(cash, len(z))+1e-9).clip(0)
         zt, share = torch.from_numpy(z), torch.from_numpy((b/budget).astype(np.float32))
-        return self.beta*budget*np.array([g(zt, share).numpy().astype(float) for g in self.g])*(z[:, 0] > 0)
+        g = budget*np.array([g(zt, share).numpy().astype(float) for g in self.g])*(z[:, 0] > 0)
+        return g*np.maximum(0, 1+correction(z[:, 0], b/budget) @ self.fix)
 
     def orders(self, s, k):
         """Nested proposals: every prefix is the proposal of a smaller size."""
@@ -200,7 +207,8 @@ def random_plan(cfg, rng):
     """Seeds per day. A third of the plans leave money unused, which gives passive outcomes at every level."""
     total = cfg.budget if rng.random() < .65 else rng.integers(1, cfg.budget+1)
     days, plan = min(int(rng.integers(1, 7)), cfg.days, int(total)), np.zeros(cfg.days, int)
-    when = np.minimum(np.cumsum(np.r_[0, rng.choice([1, 1, 1, 2, 3], days-1)]), cfg.days-1)
+    # Some plans start late, so that waiting on day one is seen too.
+    when = np.minimum(np.cumsum(np.r_[rng.choice([0, 1, 2, 4], p=[.8, .1, .05, .05]), rng.choice([1, 1, 1, 2, 3], days-1)]), cfg.days-1)
     np.add.at(plan, when, rng.multinomial(int(total), rng.dirichlet(np.ones(days))))
     return plan
 
@@ -231,10 +239,9 @@ def run(cfg, seed, act, reveal=True, env=None):
 
 class Data:
     def __init__(self, rng):
-        self.rng, self.rows, self.episodes, self.reports = rng, ([], []), [], []
+        self.rng, self.rows, self.episodes, self.reports = rng, [], [], []
 
     def add(self, steps, final, reports):
-        half = len(self.episodes) % 2
         spend = [t for t, p in enumerate(steps) if p.pair.nodes]
         idle = [t for t in range(len(steps)) if t not in spend]
         extra = self.rng.choice(idle, min(2, len(idle)), replace=False).tolist() if idle else []
@@ -252,7 +259,7 @@ class Data:
             else:                                      # passive until the next spending day
                 w = steps[later].s
                 row = x, w.active[idx], w.x(w.active, 0.)[idx], w.active[idx]
-            self.rows[half].append(row)
+            self.rows.append(row)
         self.episodes.append((steps, final))
         for t, ids, blind in reports:
             if t+1 < len(steps) and steps[t+1].s.cash >= 1:
@@ -291,80 +298,60 @@ def fit_f(rows, seed, plan=(6, 3, 3), batch=4096):
     return net.eval()
 
 
-def fit_g(policy, data, cfg, seed, count, rounds=8):
-    """Fitted Q-iteration. One real transition gives a label at every level of cash."""
-    rng, found = np.random.default_rng([seed, 5]), []
-    for steps, _ in data.episodes:
+def fit_g(policy, data, cfg, seed, weights, epochs=60):
+    """What the later spending of an episode added, given the state and the seeds spent later.
+
+    With F exact, return - Q0(h, A) equals the sum of dF over the later spending days plus noise of
+    mean zero. The sum is the label, and the real returns then correct the errors left by F."""
+    zs, cash, label, real, w, owner = [], [], [], [], [], []
+    for e, (steps, final) in enumerate(data.episodes):
         last = max([p.day for p in steps if p.pair.nodes], default=0)
-        spent = 0
-        for p, q in zip(steps, steps[1:]):
-            spent += len(p.pair.nodes)
-            if p.day <= last+2 and not p.pair.monitors and cfg.budget-spent >= 1:
-                found.append((p, q, int(cfg.budget-spent)))
-    # The decision of day one matters most, so it gets a fixed share of the sample.
-    first = [i for i, f in enumerate(found) if f[0].day == 0]
-    rest = [i for i, f in enumerate(found) if f[0].day > 0]
-    pick = [rng.choice(v, min(len(v), count//2), replace=False) for v in (first, rest) if v]
-    zs, cash, value, sel_z, sel_b, owner = [], [], [], [], [], []
-    row = 0
-    for i in np.concatenate(pick):
-        p, q, most = found[i]
-        z = policy.evaluate(p.s, [p.pair.nodes]).z[0]
-        o = policy.options(q.s, most)
-        gain = o.total-o.total[:, [int(np.flatnonzero(o.size == 0)[0])]]
-        levels = np.unique(o.size)
-        plan = np.array([[np.flatnonzero(o.size == m)[g[o.size == m].argmax()] for m in levels] for g in gain])
-        for b in levels[levels > 0]:
-            can = levels <= b
-            zs.append(z)
-            cash.append(b)
-            # value[selector, judge], plans chosen by the selector for every affordable size
-            value.append(np.array([gain[:, plan[k][can]] for k in (0, 1)]))
-            sel_z.append(np.array([o.z[plan[k][can]] for k in (0, 1)]))
-            sel_b.append(b-levels[can])
-            owner.append(np.full(can.sum(), row))
-            row += 1
-    zs = torch.from_numpy(np.array(zs, np.float32))
-    share = torch.tensor(np.array(cash)/cfg.budget, dtype=torch.float32)
-    value, sel_z = np.concatenate(value, 2), np.concatenate(sel_z, 1)
-    sel_b, owner = np.concatenate(sel_b), np.concatenate(owner)
-    start = np.flatnonzero(np.r_[True, np.diff(owner) > 0])
-    policy.beta, nets, trace = 1., [], []
+        o = [policy.evaluate(p.s, [p.pair.nodes]+[()]*bool(p.pair.nodes)) for p in steps[:last+1]]
+        total = np.array([v.total.mean(0)[0] for v in o])
+        gain = np.array([v.total.mean(0)[0]-v.total.mean(0)[-1] for v in o])
+        count = np.array([len(p.pair.nodes) for p in steps[:last+1]])
+        for t in range(last):
+            zs.append(o[t].z[0])
+            cash.append(count[t+1:].sum())
+            label.append(gain[t+1:].sum())
+            real.append(final.sum()-total[t])
+            w.append(weights[e]/last)                  # days of one episode share its weight
+            owner.append(e)
+    z, share = np.array(zs, np.float32), np.array(cash)/cfg.budget
+    label, real, w = np.array(label), np.array(real), np.array(w)/np.mean(w)
+    zt, st = torch.from_numpy(z), torch.tensor(share, dtype=torch.float32)
+    yt, wt = (torch.tensor(v, dtype=torch.float32) for v in (label/cfg.budget, w))
+    policy.g = []
     for j in (0, 1):
         torch.manual_seed(1000*seed+j)
         g = Reserve()
-        g.mean, g.sd = zs.mean(0), zs.std(0).clip(min=.02)
-        nets.append(g)
-    for r in range(rounds):
-        goal = []
-        for j in (0, 1):
-            k = 1-j                                    # k selects, j judges
-            keep = policy.reserve(sel_z[k], sel_b, cfg.budget) if r else np.zeros((2, len(sel_b)))
-            score = value[k, k]+keep[k]
-            top = np.maximum.reduceat(score, start)
-            hit = np.flatnonzero(score >= top[owner])
-            hit = hit[np.unique(owner[hit], return_index=True)[1]]
-            goal.append(torch.tensor((value[k, j]+keep[j])[hit]/cfg.budget, dtype=torch.float32))
-        for g, y in zip(nets, goal):
-            g.train()
-            opt = torch.optim.AdamW(g.parameters(), lr=.004 if r else .008, weight_decay=.01)
-            for _ in range(15 if r else 40):
-                for i in torch.randperm(len(y)).split(1024):
-                    loss = (g(zs[i], share[i])-y[i]).square().mean()
-                    opt.zero_grad()
-                    loss.backward()
-                    opt.step()
-            g.eval()
-        policy.g = nets
-        with torch.no_grad():
-            trace.append(round(float(cfg.budget*nets[0](zs, share).mean()), 2))
-    return trace
+        g.mean, g.sd = zt.mean(0), zt.std(0).clip(min=.02)
+        opt = torch.optim.AdamW(g.parameters(), lr=.005, weight_decay=.05)
+        sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, epochs*(-(-len(zt)//256)))
+        for _ in range(epochs):
+            for i in torch.randperm(len(zt)).split(256):
+                loss = (wt[i]*(g(zt[i], st[i])-yt[i]).square()).mean()
+                opt.zero_grad()
+                loss.backward()
+                opt.step()
+                sched.step()
+        policy.g.append(g.eval())
+    policy.fix = np.zeros(3)
+    guess = policy.reserve(z, share*cfg.budget+1e-6, cfg.budget).mean(0)
+    v = w*len(set(owner))/w.sum()                      # total weight: the number of episodes
+    x = guess[:, None]*correction(z[:, 0], share)
+    noise = (v*(real-guess)**2).sum()/v.sum()
+    # Prior: no correction, with standard deviation 0.3 for each coefficient.
+    policy.fix = np.linalg.solve((x*v[:, None]).T @ x+noise/.3**2*np.eye(3), (x*v[:, None]).T @ (real-guess))
+    mean = lambda a: round(float((v*a).sum()/v.sum()), 2)
+    return dict(label=mean(label), guess=mean(guess), real=mean(real), noise=round(float(noise**.5), 1),
+                label_noise=round(mean((label-guess)**2)**.5, 1), fix=policy.fix.round(3).tolist())
 
 
 def fit_info(policy, data, cfg, seed, epochs=150):
     """Label of a report: value of the next plan with it minus the plan chosen without it.
 
-    One twin picks both plans, the other judges them, always with the report in view."""
+    One network picks both plans, the other judges them, always with the report in view."""
     xs, owner, ys = [], [], []
     for x, s, blind in data.reports[-200:]:
         old = object.__new__(State)
@@ -394,35 +381,25 @@ def fit_info(policy, data, cfg, seed, epochs=150):
     return float(y.mean())
 
 
-def calibrate(pairs):
-    """Slope of (return - passive prediction) on predicted G, over episodes the networks have not seen."""
-    if len(pairs) < 10:
-        return 1., None
-    r, g = np.array(pairs).T
-    noise = np.var(r-g)
-    prior = noise/.3**2                                # slope 1 with standard deviation 0.3
-    slope = (g @ r+prior)/(g @ g+prior)
-    return float(np.clip(slope, .3, 2.)), dict(episodes=len(g), predicted=float(g.mean()), realized=float(r.mean()))
-
-
-def train(cfg, seed, episodes, count=1000):
+def train(cfg, seed, episodes):
     rng, ids = np.random.default_rng([seed, 88]), seeds(seed, "train", episodes)
-    policy, data, log, checks = Policy(), Data(np.random.default_rng([seed, 89])), [], []
+    policy, data, log = Policy(), Data(np.random.default_rng([seed, 89])), []
     a, b = int(.4*episodes), int(.7*episodes)
 
-    def learn(last):
-        policy.f = [fit_f(rows, 10*seed+j) for j, rows in enumerate(data.rows)]
+    def learn():
+        policy.f = [fit_f(data.rows, 10*seed+j) for j in (0, 1)]
         policy.trained = True
-        trace = fit_g(policy, data, cfg, seed, count if last else count//2)
-        log.append(dict(reserve=trace, report_gain=fit_info(policy, data, cfg, seed)))
+        # The value of money depends on how it is spent later, so the learned play counts more.
+        weights = np.where(np.arange(len(data.episodes)) < a, .3 if len(data.episodes) > a else 1., 1.)
+        log.append(dict(reserve=fit_g(policy, data, cfg, seed, weights), report_gain=fit_info(policy, data, cfg, seed)))
 
     for i, s in enumerate(ids):
         if i in (a, b):
-            learn(False)
+            learn()
         phase = (i >= a)+(i >= b)
         plan = random_plan(cfg, rng) if phase == 0 or rng.random() < (.2, .2, 0)[phase] else None
         buying = phase < 2 and rng.random() < .25
-        greedy = phase == 2 and i % 4 < 2              # both halves of the episodes get some of each
+        greedy = phase == 2 and i % 2 == 0
         eps = (.0, .12, .06)[phase]
 
         def act(st, t):
@@ -440,15 +417,9 @@ def train(cfg, seed, episodes, count=1000):
             m = rng.choice(nodes, rng.integers(1, most+1), replace=False).tolist() if most else ()
             return Pair(nodes, tuple(m))
         steps, final, reports = run(cfg, s, act)
-        if greedy:
-            p = steps[0]
-            o = policy.evaluate(p.s, [p.pair.nodes])
-            g = policy.reserve(o.z, p.s.cash-len(p.pair.nodes), cfg.budget).mean()
-            checks.append((final.sum()-o.total.mean(), g))
         data.add(steps, final, reports)
-    learn(True)
-    policy.beta, check = calibrate(checks)
-    return policy, dict(rounds=log, beta=policy.beta, check=check)
+    learn()
+    return policy, dict(rounds=log)
 
 
 def rollout(cfg, seed, policy, condition="reserve", env=None, schedule=None):
@@ -465,7 +436,7 @@ def rollout(cfg, seed, policy, condition="reserve", env=None, schedule=None):
 
 def save(path, p):
     torch.save(dict(f=[f.state_dict() for f in p.f], g=[g.state_dict() for g in p.g], info=p.info.state_dict(),
-                    beta=p.beta, informed=p.informed), path)
+                    fix=p.fix.tolist(), informed=p.informed), path)
 
 
 def load(path):
@@ -474,7 +445,7 @@ def load(path):
         for net, weights in zip(nets, saved):
             net.load_state_dict(weights)
             net.eval()
-    p.beta, p.informed, p.trained = state["beta"], state["informed"], True
+    p.fix, p.informed, p.trained = np.array(state["fix"]), state["informed"], True
     return p
 
 
