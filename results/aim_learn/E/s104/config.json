@@ -1,0 +1,10 @@
+{
+ "cell": "E",
+ "episodes": 1000,
+ "price": 0.5,
+ "tests": 200,
+ "test_seed": 20261226,
+ "split": "test",
+ "old": 0,
+ "legacy": ""
+}
