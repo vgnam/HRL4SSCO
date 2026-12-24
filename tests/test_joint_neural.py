@@ -4,8 +4,9 @@ import unittest
 import numpy as np
 import torch
 
-from JointEnvs.neural import SIGNALS, Batch, Grid, Neural, explorer, features, fit, kind, record
-from JointEnvs.problems import TASKS, start
+from JointEnvs.neural import SIGNALS, Batch, Grid, Neural, classes, explorer, features, fit, kind, record
+from JointEnvs.neural_dream import Learner, Store, ghost, play
+from JointEnvs.problems import KINDS, TASKS, start
 
 ONE = ("aim-A", "rpp-20", "stock-40", "treatment-72")
 
@@ -81,6 +82,70 @@ class NeuralTests(unittest.TestCase):
         test = Batch(episodes(task, 10, 500), 4)
         full, blind = (fit(task, data, 4, 0, steps=250, remember=r).evidence(test, 16) for r in (True, False))
         self.assertGreater(full, blind)
+
+
+class DreamTests(unittest.TestCase):
+    """Imagined days follow the public rules, and the actor never touches hidden state."""
+    @classmethod
+    def setUpClass(cls):
+        torch.set_num_threads(1)
+        torch.manual_seed(0)
+        cls.parts = {}
+        for task in ONE:
+            net = Neural(features(start(task, 0)).shape[1], SIGNALS[kind(task)]).eval().requires_grad_(False)
+            cls.parts[task] = net, Learner(net.mean.shape[0]+4*net.width, 0, 10)
+
+    def test_ghost_has_no_hidden_state(self):
+        for task in ONE:
+            env = start(task, 3).env
+            kept = set(ghost(task, env).__dict__)
+            self.assertFalse(kept & {"_law", "_level", "_price", "_mix", "_chance", "_noise", "_measure", "_law_rng", "_rng",
+                                     "_pmf", "_cases", "_positives"})
+            extra = {k for k in kept if k.startswith("_")}
+            self.assertLessEqual(extra, {"_cash", "_links"}, task)   # _links is the public graph
+
+    def test_ghost_repeats_the_real_day_when_fed_the_real_outcome(self):
+        """Same decision and same outcome classes give the same record, reward and next observation."""
+        for task in ONE:
+            for seed in range(3):
+                p = start(task, seed)
+                q = KINDS[kind(task)](p.cfg, ghost(task, p.env))
+                act = explorer(np.random.default_rng(seed))
+                while p.env.days_left:
+                    picks, monitors = act(p)
+                    before = (p.last.copy(), p.age.copy()) if kind(task) == "rpp" else None
+                    rec, reward, _ = p.step(picks, monitors)
+                    y = classes(task, p, rec, before)
+                    amount = np.bincount(np.asarray(picks, int), minlength=p.cfg.n)
+                    np.testing.assert_array_equal(q.env.telling(amount), y[:, 0] >= 0)
+                    q.env.fate = (np.maximum(y[:, 0], 0), np.maximum(y[:, 1], 0)), np.full(p.cfg.n, .5)
+                    fake, gain, _ = q.step(picks, monitors)
+                    self.assertEqual(p.env.remaining, q.env.remaining)
+                    if kind(task) == "rpp":          # prices are only known up to the class width, and errors add up
+                        self.assertEqual(set(rec.seen), set(fake.seen))
+                        self.assertEqual(set(rec.report), set(fake.report))
+                        q.last[:], q.env.known[:] = p.last, p.last
+                    else:
+                        self.assertAlmostEqual(reward, gain)
+                        np.testing.assert_allclose(features(p), features(q), atol=1e-5)
+
+    def test_policy_respects_the_budget_and_updates(self):
+        for task in ONE:
+            net, agent = self.parts[task]
+            K, cfg, store = KINDS[kind(task)], TASKS[task], Store()
+            out = play(task, net, [K(cfg, ghost(task, K.Env(cfg, s))) for s in (1, 1, 2)], agent.actor, "sample", store)
+            self.assertTrue((np.sum(out["spent"], 1) <= cfg.budget+1e-6).all())
+            self.assertEqual(len(store.reward), 3*cfg.days)
+            old = [v.clone() for v in agent.actor.parameters()]
+            agent.update(store, 3, cfg.price/cfg.budget*10)
+            self.assertTrue(any(not torch.equal(a, b) for a, b in zip(old, agent.actor.parameters())))
+
+    def test_real_play_ignores_hidden_state_and_reports_can_be_banned(self):
+        for task in ONE:
+            net, agent = self.parts[task]
+            a, b = (play(task, net, [start(task, 5)], agent.actor, m) for m in ("greedy", "no-buy"))
+            self.assertEqual(b["bought"][0], 0)
+            self.assertEqual(a["total"][0], play(task, net, [start(task, 5)], agent.actor, "greedy")["total"][0])
 
 
 if __name__ == "__main__":
