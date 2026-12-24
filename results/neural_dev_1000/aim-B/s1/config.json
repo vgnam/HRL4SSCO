@@ -1,0 +1,13 @@
+{
+ "task": "aim-B",
+ "episodes": 1000,
+ "updates": 150,
+ "steps": 3000,
+ "members": 1,
+ "batch": 4,
+ "lr": 0.002,
+ "refit": 0.35,
+ "tests": 60,
+ "test_seed": 7,
+ "split": "dev"
+}

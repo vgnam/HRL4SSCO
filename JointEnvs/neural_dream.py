@@ -29,7 +29,7 @@ from .stock import StockRecord
 from .treatment import TreatmentRecord
 
 DYNAMIC = 5
-CONDITIONS = ("neural", "no-buy", "even")
+CONDITIONS = ("neural", "sample", "no-buy", "even")
 
 
 def ghost(task, env):
@@ -447,7 +447,8 @@ def run_seed(job):
             rows += [dict(episode=i, method=m, reward=v, monitors=0, spent="") for m, v in references(task, s).items()]
         for c in CONDITIONS:
             for at in range(0, len(ids), 20):
-                r = play(task, net, [start(task, s) for s in ids[at:at+20]], actor, "greedy" if c == "neural" else c)
+                r = play(task, net, [start(task, s) for s in ids[at:at+20]], actor, "greedy" if c == "neural" else c,
+                         gen=torch.Generator().manual_seed(at))
                 rows += [dict(episode=at+i, method=c, reward=v, monitors=int(b), spent=" ".join(f"{x:g}" for x in m))
                          for i, (v, b, m) in enumerate(zip(r["total"], r["bought"], r["spent"]))]
         write(folder/"test.csv", rows)
