@@ -1,0 +1,13 @@
+{
+ "task": "stock-40",
+ "episodes": 300,
+ "updates": 240,
+ "steps": 1000,
+ "members": 1,
+ "batch": 8,
+ "lr": 0.002,
+ "refit": 0.5,
+ "tests": 60,
+ "test_seed": 7,
+ "split": "dev"
+}
