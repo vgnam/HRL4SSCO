@@ -1,0 +1,9 @@
+{
+ "task": "aim-B",
+ "episodes": 300,
+ "updates": 150,
+ "steps": 600,
+ "tests": 60,
+ "test_seed": 7,
+ "split": "dev"
+}

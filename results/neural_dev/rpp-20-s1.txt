@@ -1,0 +1,30 @@
+rpp-20 589 actor 0 10 13.870000000000001
+rpp-20 630 actor 0 20 16.020000000000003
+rpp-20 674 actor 0 30 17.347999999999995
+rpp-20 717 actor 0 40 18.209
+rpp-20 756 actor 0 50 18.326999999999998
+rpp-20 803 actor 0 60 18.381999999999998
+rpp-20 850 actor 0 70 18.551000000000002
+rpp-20 899 actor 0 80 18.64
+rpp-20 1466 actor 1 10 18.28
+rpp-20 1512 actor 1 20 18.631
+rpp-20 1543 actor 1 30 18.577
+rpp-20 1573 actor 1 40 18.648
+rpp-20 1601 actor 1 50 18.778
+rpp-20 1624 actor 1 60 18.834
+rpp-20 1651 actor 1 70 18.851000000000003
+rpp-20 1678 actor 1 80 18.924
+rpp-20 2040 actor 2 10 18.875000000000004
+rpp-20 2069 actor 2 20 19.038000000000004
+rpp-20 2095 actor 2 30 18.994
+rpp-20 2120 actor 2 40 18.868000000000002
+rpp-20 2142 actor 2 50 18.877000000000002
+rpp-20 2172 actor 2 60 19.029000000000003
+rpp-20 2202 actor 2 70 19.003000000000004
+rpp-20 2232 actor 2 80 19.124000000000002
+rpp-20 {'normal-greedy': 3.01, 'normal-insert': -19.11, 'average-greedy': 18.49, 'average-insert': 18.81, 'static-greedy': 7.29, 'static-insert': 2.72}
+rpp-20 rule REAL 18.81 imagined 19.03 bought 0.0 [2. 2. 2. 2. 2. 2. 2. 2. 2. 2.] 2235
+rpp-20 even REAL 19.12 imagined 18.66 bought 0.0 [2. 2. 2. 2. 2. 2. 2. 2. 2. 2.] 2238
+rpp-20 no-buy REAL 19.12 imagined 18.66 bought 0.0 [2. 2. 2. 2. 2. 2. 2. 2. 2. 2.] 2241
+rpp-20 greedy REAL 19.12 imagined 18.66 bought 0.0 [2. 2. 2. 2. 2. 2. 2. 2. 2. 2.] 2244
+rpp-20 sample REAL 19.06 imagined 19.12 bought 0.0 [2.  2.  2.  2.  2.  2.  2.  2.  2.  1.9] 2247

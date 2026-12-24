@@ -1,0 +1,9 @@
+{
+ "task": "stock-40",
+ "method": "ws",
+ "episodes": 1000,
+ "updates": 6,
+ "tests": 200,
+ "test_seed": 20261226,
+ "split": "test"
+}

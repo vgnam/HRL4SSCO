@@ -85,7 +85,7 @@ reward trong ngày được chia theo kết quả công khai, vì bản gốc ch
 
 Bản ở mục 0 và 0b cần viết tay dạng luật cho từng bài. `neural.py` thay bằng một mạng chung theo Dreamer:
 trí nhớ cho từng đối tượng và từng nhóm, biến ẩn ngẫu nhiên theo nhóm (prior/posterior), đầu ra là lớp của tín hiệu quan sát.
-Mỗi bài chỉ khai báo tín hiệu. Chưa train policy nào trong mạng này.
+Mỗi bài chỉ khai báo tín hiệu và luật công khai (chi phí, tập hợp lệ, cách tính thưởng từ tín hiệu).
 
 Sai số đoán trước một ngày, trên 40 ván chưa thấy (âm log-xác suất mỗi quan sát, thấp hơn là tốt; 1 seed; không có báo cáo mua):
 
@@ -97,6 +97,19 @@ Sai số đoán trước một ngày, trên 40 ván chưa thấy (âm log-xác s
 | AIM B | 0,0200 | 0,0191 | – | 0,0169 | 0,0169 | 29% |
 
 "Thu được" = phần khoảng cách từ "không nhớ gì" (lấy bản tốt hơn trong hai lần chạy) tới Bayes.
+
+**Actor-critic trong mạng** (`neural_dream.py`). Actor và critic đọc trực tiếp trí nhớ của mạng.
+Actor chọn mức chi, thêm từng phần tử một (điểm số do mạng học, không có bộ giải viết tay), rồi quyết định mua báo cáo ở từng nơi đã chọn.
+Phần chọn phần tử khởi động bằng cách bắt chước heuristic, sau đó học bằng PPO trong ván do mạng tưởng tượng.
+300 ván thật chia ba đợt: đợt đầu ngẫu nhiên, hai đợt sau do actor đang học chơi; ván thật chỉ dùng để fit mạng.
+
+Dev, **mới 1 seed**, 60 ván, chưa phải kết quả chính thức:
+
+| Bài | Heuristic tốt nhất | Mạng, chia đều | Mạng, không mua | Mạng, đầy đủ | Bản bảng viết tay (2 seed) |
+|---|---:|---:|---:|---:|---:|
+| Điều trị K=72 | −63,9 | −61,4 | −59,9 | **−59,9** | −56,4 |
+| Phân phối K=40 | 129,3 | 133,4 | 135,3 | **141,1** | 162,4 |
+| RPP K=20 | 18,81 | 19,12 | 19,12 | **19,12** | 19,41 |
 
 ## 1. Ý tưởng
 

@@ -1,0 +1,9 @@
+{
+ "task": "treatment-72",
+ "episodes": 300,
+ "updates": 240,
+ "steps": 1000,
+ "tests": 60,
+ "test_seed": 7,
+ "split": "dev"
+}

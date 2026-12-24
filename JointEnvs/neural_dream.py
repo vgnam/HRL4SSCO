@@ -21,6 +21,7 @@ from torch.nn.functional import one_hot
 from .aim import AimRecord
 from .aim_learn import prepare, seeds, write
 from .dream import PACES
+from .ws_option import references
 from .neural import MOVE, SIGNALS, Batch, Day, Neural, classes, explorer, features, fit, kind, mlp, record
 from .problems import KINDS, TASKS, start
 from .rpp import RppRecord
@@ -374,3 +375,56 @@ def train(task, seed, episodes=300, updates=240, steps=800, worlds=8, copies=4, 
             if (i+1) % 10 == 0:
                 log("actor", part, i+1, float(np.mean(trace[-10:])))
     return net, agent.actor.eval(), dict(imagined=trace)
+
+
+def run_seed(job):
+    meta, seed, folder = job
+    torch.set_num_threads(1)
+    folder, task, file = Path(folder), meta["task"], Path(folder)/"nets.pt"
+    signals = SIGNALS[kind(task)]
+    prepare(folder, meta)
+    if not file.exists():
+        net, actor, info = train(task, seed, meta["episodes"], meta["updates"], meta["steps"],
+                                 log=lambda *a: print(task, seed, *a, flush=True))
+        (folder/"fit.json").write_text(json.dumps(info), encoding="utf8")
+        torch.save([net.state_dict(), actor.state_dict()], file)
+    parts = torch.load(file, weights_only=True)
+    net = Neural(len(parts[0]["mean"]), signals).eval()
+    actor = Actor(len(parts[0]["mean"])+4*net.width).eval()
+    net.load_state_dict(parts[0])
+    actor.load_state_dict(parts[1])
+    if not (folder/"test.csv").exists():
+        rows, ids = [], seeds(meta["test_seed"], meta["split"], meta["tests"])
+        for i, s in enumerate(ids):
+            rows += [dict(episode=i, method=m, reward=v, monitors=0, spent="") for m, v in references(task, s).items()]
+        for c in CONDITIONS:
+            for at in range(0, len(ids), 20):
+                r = play(task, net, [start(task, s) for s in ids[at:at+20]], actor, "greedy" if c == "neural" else c)
+                rows += [dict(episode=at+i, method=c, reward=v, monitors=int(b), spent=" ".join(f"{x:g}" for x in m))
+                         for i, (v, b, m) in enumerate(zip(r["total"], r["bought"], r["spent"]))]
+        write(folder/"test.csv", rows)
+    return folder
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    p.add_argument("--tasks", nargs="+", choices=list(TASKS), default=list(TASKS))
+    p.add_argument("--seeds", type=int, nargs="+", default=[101, 102, 103, 104, 105])
+    p.add_argument("--episodes", type=int, default=300)
+    p.add_argument("--updates", type=int, default=240)
+    p.add_argument("--steps", type=int, default=1000, help="Adam steps of each fit of the world model")
+    p.add_argument("--tests", type=int, default=200)
+    p.add_argument("--test-seed", type=int, default=20261226)
+    p.add_argument("--split", choices=("test", "dev"), default="test")
+    p.add_argument("--workers", type=int, default=4)
+    p.add_argument("--out", type=Path, default=Path("results/neural"))
+    a = p.parse_args(argv)
+    jobs = [(dict(task=t, episodes=a.episodes, updates=a.updates, steps=a.steps, tests=a.tests, test_seed=a.test_seed, split=a.split),
+             s, str(a.out/t/f"s{s}")) for t in a.tasks for s in a.seeds]
+    with ProcessPoolExecutor(a.workers) as pool:
+        for f in [pool.submit(run_seed, j) for j in jobs]:
+            print("finished", f.result(), flush=True)
+
+
+if __name__ == "__main__":
+    main()
