@@ -3,7 +3,8 @@
 Phương pháp cho bài toán trong `FORMULATION.md`. Ký hiệu giữ nguyên theo file đó.
 `K` luôn là tổng ngân sách của bài toán, cùng với `n` và `T`. Phần "giữ tiền" của phương pháp ký hiệu là `G`.
 
-**Trạng thái:** đây là bản thiết kế. Mục 9 ghi rõ phần nào đã có code, phần nào chưa.
+**Trạng thái:** đã thử trên AIM (ván dev) và `G` học được **chưa thắng** lịch chia tiền cố định, nên bản chính trên AIM vẫn dùng lịch cố định. Xem mục 9.
+Mục 3.2, 3.4 và 6 mô tả bản Q-learning đầu tiên, đã bị thay vì thua rõ.
 
 ## 1. Ý tưởng
 
@@ -214,8 +215,24 @@ Nếu `G` học không ổn định, world model là phương án dự phòng: h
 |---|---|---|
 | Nền heuristic + học theo từng đối tượng | Có. Nhãn hiện dùng một giá `c` cho mỗi lần can thiệp sau, chưa phải `F` thụ động | Có, nhãn 5 ngày cộng giá `c` |
 | `D` bằng tổng `d(v)` | Có | Có |
-| `G` học được | **Chưa.** Đang dùng lịch cố định chọn từ các lịch thử ngẫu nhiên | **Chưa.** Đang giả định chi đều |
-| Hai bộ mạng, hiệu chỉnh | **Chưa** | **Chưa** |
+| `G` học được | Có, ở `JointEnvs/aim_reserve.py`, nhưng thua lịch cố định. Bản chính dùng lịch cố định chọn từ các lịch thử ngẫu nhiên | **Chưa.** Đang giả định chi đều |
+| Hai bộ mạng, hiệu chỉnh | Bản sửa dùng hai mạng lấy trung bình, và chỉnh `G` theo điểm thật | **Chưa** |
+
+**Kết quả thử `G` trên AIM.** Ván dev, cấu hình B, C, E, 2 seed train, 60 ván mỗi cấu hình, 1000 ván train mỗi bản.
+Số node kích hoạt trung bình. Hai bản `G` được chỉnh trên chính các ván này, nên đây không phải kết quả chính thức.
+
+| Bản | Điểm | So với lịch cố định (95%) |
+|---|---:|---:|
+| Heuristic | 243,2 | −33,5 [−38,0; −28,9] |
+| Lịch cố định (`aim_learn.py`) | **276,7** | 0 |
+| `G` bằng fitted Q-iteration (commit e116ab9) | 245,5 | −31,2 [−47,2; −15,6] |
+| `G` học từ kết quả thật | 266,5 | −10,2 [−19,1; −1,3] |
+| Mạng chọn người của bản sửa, chạy theo lịch cố định | 269,2 | −7,5 [−12,4; −2,9] |
+
+- Theo tiêu chí ở mục 8, giữ lịch cố định. Chưa chạy `G` trên 6 cấu hình vì đã thua ở dev.
+- Phần lớn khoảng cách còn lại đến từ mạng chọn người `F` thụ động, không phải từ cách chia tiền.
+- Cho mỗi ván một cách chia riêng chưa thấy có lợi so với một lịch chung.
+- Cả hai bản đều gần như không mua báo cáo.
 
 **Rủi ro đã biết:**
 
