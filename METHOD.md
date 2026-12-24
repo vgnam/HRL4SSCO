@@ -14,6 +14,21 @@
 
 **Khác INTACT-RL:** policy học trong world model thay vì trên env; có belief về luật ẩn; có mua báo cáo; bộ giải mã dựa trên model thay vì mạng.
 
+**Kết quả chính thức** (6 cấu hình, 5 seed train, 200 ván mới mỗi cấu hình; code chốt trước khi chạy):
+
+| Cấu hình | Heuristic `normal-score` | Actor-critic trong world model | Chênh lệch, khoảng tin cậy 95% |
+|---|---:|---:|---:|
+| A (T=20, K=10) | 38,9 | 84,2 | +45,3 [40,1; 51,1] |
+| B (20, 25) | 165,9 | 214,0 | +48,1 [43,0; 53,3] |
+| C (20, 50) | 319,1 | 358,8 | +39,8 [34,4; 45,4] |
+| D (20, 75) | 402,6 | 423,8 | +21,2 [15,4; 26,6] |
+| E (10, 50) | 221,3 | 249,0 | +27,7 [15,5; 36,2] |
+| F (40, 50) | 402,7 | 420,8 | +18,2 [8,3; 27,2] |
+| **Trung bình** | 258,4 | **291,8** | **+33,4 [30,3; 36,3]** |
+
+Không cập nhật belief: 264,2. Chi hết ngày đầu: 265,6. Cấm mua báo cáo: 292,4, tức báo cáo không có ích ở AIM.
+Lịch cố định trên cùng bộ ván: 286,6; nó cao hơn ở D (425,4) và E (254,6).
+
 **Kết quả dev** (B, C, E, 2 seed, 60 ván mỗi cấu hình; đã dùng để chỉnh method nên không phải kết quả chính thức):
 
 | Bản | Điểm | So với heuristic dồn ngày đầu |
@@ -44,6 +59,17 @@ Env RPP luật ẩn (`rpp.py`) viết theo bảng ở `FORMULATION.md`; các con
 **Baseline học:** `ws_option.py` có WS-Option và Recurrent WS-Option (thêm GRU theo từng đối tượng và nhóm). Khác bản gốc:
 reward trong ngày được chia theo kết quả công khai, vì bản gốc chia bằng cách mô phỏng env thật; hai bản này không mua báo cáo.
 
+**Kết quả chính thức** (5 seed train, 200 ván mới mỗi bài):
+
+| Bài | Heuristic tốt nhất | Chia đều, không RL | Đầy đủ | So với heuristic | Lợi ích của việc mua báo cáo |
+|---|---:|---:|---:|---:|---:|
+| RPP K=20 | 18,66 | 19,06 | **19,28** | +0,62 [0,55; 0,69] | 0 |
+| RPP K=40 | 27,70 | 28,10 | **28,88** | +1,19 [1,09; 1,29] | 0 |
+| Phân phối K=40 | 123,9 | 141,2 | **156,6** | +32,7 [29,0; 36,7] | +12,0 [7,6; 16,4] |
+| Phân phối K=80 | 274,1 | 316,5 | **326,4** | +52,3 [44,3; 60,5] | +0,7 [−1,0; 3,2] |
+| Điều trị K=36 | −102,0 | −100,5 | **−92,1** | +10,0 [8,7; 11,1] | +0,3 [−0,7; 1,1] |
+| Điều trị K=72 | −66,5 | −62,3 | **−57,1** | +9,4 [8,4; 10,5] | +1,6 [0,7; 2,4] |
+
 **Kết quả dev** (2 seed, 60 ván; code được viết và kiểm tra trên các ván này). `Chia đều` là world model, không có policy học.
 
 | Bài | Heuristic tốt nhất | Bayes biết họ luật, chia đều | Chia đều | Không mua báo cáo | **Đầy đủ** |
@@ -54,6 +80,23 @@ reward trong ngày được chia theo kết quả công khai, vì bản gốc ch
 | Phân phối K=80 | 281,8 | 323,1 | 325,0 | 336,2 | **335,6** |
 | Điều trị K=36 | −98,9 | −98,4 | −98,8 | −92,0 | **−92,1** |
 | Điều trị K=72 | −63,9 | −61,1 | −61,1 | −58,4 | **−56,4** |
+
+## 0c. World model mạng nơ-ron dùng chung (`neural.py`), đang làm
+
+Bản ở mục 0 và 0b cần viết tay dạng luật cho từng bài. `neural.py` thay bằng một mạng chung theo Dreamer:
+trí nhớ cho từng đối tượng và từng nhóm, biến ẩn ngẫu nhiên theo nhóm (prior/posterior), đầu ra là lớp của tín hiệu quan sát.
+Mỗi bài chỉ khai báo tín hiệu. Chưa train policy nào trong mạng này.
+
+Sai số đoán trước một ngày, trên 40 ván chưa thấy (âm log-xác suất mỗi quan sát, thấp hơn là tốt; 1 seed; không có báo cáo mua):
+
+| Bài | Không nhớ gì | Mạng, 300 ván | Mạng, 1000 ván | Bảng viết tay | Bayes | Thu được (300 ván) |
+|---|---:|---:|---:|---:|---:|---:|
+| Điều trị K=72 | 0,4421 | 0,4286 | 0,4283 | 0,4254 | 0,4251 | 79% |
+| RPP K=20 | 2,0131 | 1,9211 | – | 1,8357 | 1,8357 | 52% |
+| Phân phối K=40 | 1,5534 | 1,5207 | 1,4982 | 1,4458 | 1,4443 | 30% (1000 ván: 51%) |
+| AIM B | 0,0200 | 0,0191 | – | 0,0169 | 0,0169 | 29% |
+
+"Thu được" = phần khoảng cách từ "không nhớ gì" (lấy bản tốt hơn trong hai lần chạy) tới Bayes.
 
 ## 1. Ý tưởng
 

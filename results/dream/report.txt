@@ -1,0 +1,122 @@
+finished results/dream/rpp-20/s101
+finished results/dream/rpp-20/s102
+finished results/dream/rpp-20/s103
+finished results/dream/rpp-20/s104
+finished results/dream/rpp-20/s105
+finished results/dream/rpp-40/s101
+finished results/dream/rpp-40/s102
+finished results/dream/rpp-40/s103
+finished results/dream/rpp-40/s104
+finished results/dream/rpp-40/s105
+finished results/dream/stock-40/s101
+finished results/dream/stock-40/s102
+finished results/dream/stock-40/s103
+finished results/dream/stock-40/s104
+finished results/dream/stock-40/s105
+finished results/dream/stock-80/s101
+finished results/dream/stock-80/s102
+finished results/dream/stock-80/s103
+finished results/dream/stock-80/s104
+finished results/dream/stock-80/s105
+finished results/dream/treatment-36/s101
+finished results/dream/treatment-36/s102
+finished results/dream/treatment-36/s103
+finished results/dream/treatment-36/s104
+finished results/dream/treatment-36/s105
+finished results/dream/treatment-72/s101
+finished results/dream/treatment-72/s102
+finished results/dream/treatment-72/s103
+finished results/dream/treatment-72/s104
+finished results/dream/treatment-72/s105
+rpp-20normal-greedy      3.0   -15.7 [-15.9, -15.5]
+mean normal-greedy      3.0   -15.7 [-15.9, -15.5]
+rpp-20normal-insert    -19.1   -37.7 [-37.9, -37.5]
+mean normal-insert    -19.1   -37.7 [-37.9, -37.5]
+rpp-20average-greedy    18.6    -0.1 [-0.2, -0.0]
+mean average-greedy    18.6    -0.1 [-0.2, -0.0]
+rpp-20average-insert    18.7    +0.0 [+0.0, +0.0]
+mean average-insert    18.7    +0.0 [+0.0, +0.0]
+rpp-20static-greedy      7.2   -11.5 [-11.7, -11.3]
+mean static-greedy      7.2   -11.5 [-11.7, -11.3]
+rpp-20static-insert      2.6   -16.1 [-16.2, -16.0]
+mean static-insert      2.6   -16.1 [-16.2, -16.0]
+rpp-20dream             19.3    +0.6 [+0.5, +0.7]
+mean dream             19.3    +0.6 [+0.5, +0.7]
+rpp-20no-buy            19.3    +0.6 [+0.5, +0.7]
+mean no-buy            19.3    +0.6 [+0.5, +0.7]
+rpp-20even              19.1    +0.4 [+0.3, +0.5]
+mean even              19.1    +0.4 [+0.3, +0.5]
+rpp-40normal-greedy      3.0   -24.7 [-25.1, -24.3]
+mean normal-greedy      3.0   -24.7 [-25.1, -24.3]
+rpp-40normal-insert   -124.4  -152.1 [-152.5, -151.7]
+mean normal-insert   -124.4  -152.1 [-152.5, -151.7]
+rpp-40average-greedy    26.3    -1.3 [-1.5, -1.2]
+mean average-greedy    26.3    -1.3 [-1.5, -1.2]
+rpp-40average-insert    27.7    +0.0 [+0.0, +0.0]
+mean average-insert    27.7    +0.0 [+0.0, +0.0]
+rpp-40static-greedy      7.0   -20.7 [-21.0, -20.4]
+mean static-greedy      7.0   -20.7 [-21.0, -20.4]
+rpp-40static-insert    -39.3   -67.0 [-67.3, -66.8]
+mean static-insert    -39.3   -67.0 [-67.3, -66.8]
+rpp-40dream             28.9    +1.2 [+1.1, +1.3]
+mean dream             28.9    +1.2 [+1.1, +1.3]
+rpp-40no-buy            28.9    +1.2 [+1.1, +1.3]
+mean no-buy            28.9    +1.2 [+1.1, +1.3]
+rpp-40even              28.1    +0.4 [+0.3, +0.5]
+mean even              28.1    +0.4 [+0.3, +0.5]
+stock-40normal-sales     118.7    -5.2 [-8.3, -2.1]
+mean normal-sales     118.7    -5.2 [-8.3, -2.1]
+stock-40average-sales    123.9    +0.0 [+0.0, +0.0]
+mean average-sales    123.9    +0.0 [+0.0, +0.0]
+stock-40static-sales     123.5    -0.3 [-3.3, +2.7]
+mean static-sales     123.5    -0.3 [-3.3, +2.7]
+stock-40bayes-even       140.8   +16.9 [+13.3, +20.7]
+mean bayes-even       140.8   +16.9 [+13.3, +20.7]
+stock-40dream            156.6   +32.7 [+28.9, +36.5]
+mean dream            156.6   +32.7 [+28.9, +36.5]
+stock-40no-buy           144.6   +20.7 [+16.0, +25.3]
+mean no-buy           144.6   +20.7 [+16.0, +25.3]
+stock-40even             141.2   +17.3 [+13.6, +21.1]
+mean even             141.2   +17.3 [+13.6, +21.1]
+stock-80normal-sales     205.2   -68.8 [-75.5, -62.1]
+mean normal-sales     205.2   -68.8 [-75.5, -62.1]
+stock-80average-sales    274.1    +0.0 [+0.0, +0.0]
+mean average-sales    274.1    +0.0 [+0.0, +0.0]
+stock-80static-sales     256.3   -17.8 [-24.0, -11.5]
+mean static-sales     256.3   -17.8 [-24.0, -11.5]
+stock-80bayes-even       316.7   +42.6 [+34.9, +50.6]
+mean bayes-even       316.7   +42.6 [+34.9, +50.6]
+stock-80dream            326.4   +52.3 [+44.4, +60.4]
+mean dream            326.4   +52.3 [+44.4, +60.4]
+stock-80no-buy           325.7   +51.6 [+43.5, +59.4]
+mean no-buy           325.7   +51.6 [+43.5, +59.4]
+stock-80even             316.5   +42.4 [+35.0, +50.1]
+mean even             316.5   +42.4 [+35.0, +50.1]
+treatment-36normal-cases    -111.4    -9.4 [-11.1, -7.6]
+mean normal-cases    -111.4    -9.4 [-11.1, -7.6]
+treatment-36average-cases   -102.0    +0.0 [+0.0, +0.0]
+mean average-cases   -102.0    +0.0 [+0.0, +0.0]
+treatment-36static-cases    -102.9    -0.9 [-2.3, +0.4]
+mean static-cases    -102.9    -0.9 [-2.3, +0.4]
+treatment-36bayes-even      -100.2    +1.9 [+0.9, +2.9]
+mean bayes-even      -100.2    +1.9 [+0.9, +2.9]
+treatment-36dream            -92.1   +10.0 [+8.7, +11.2]
+mean dream            -92.1   +10.0 [+8.7, +11.2]
+treatment-36no-buy           -92.3    +9.7 [+8.6, +10.8]
+mean no-buy           -92.3    +9.7 [+8.6, +10.8]
+treatment-36even            -100.5    +1.5 [+0.6, +2.5]
+mean even            -100.5    +1.5 [+0.6, +2.5]
+treatment-72normal-cases    -105.0   -38.5 [-41.2, -35.7]
+mean normal-cases    -105.0   -38.5 [-41.2, -35.7]
+treatment-72average-cases    -66.5    +0.0 [+0.0, +0.0]
+mean average-cases    -66.5    +0.0 [+0.0, +0.0]
+treatment-72static-cases     -67.3    -0.8 [-2.2, +0.6]
+mean static-cases     -67.3    -0.8 [-2.2, +0.6]
+treatment-72bayes-even       -62.0    +4.5 [+3.7, +5.2]
+mean bayes-even       -62.0    +4.5 [+3.7, +5.2]
+treatment-72dream            -57.1    +9.4 [+8.3, +10.5]
+mean dream            -57.1    +9.4 [+8.3, +10.5]
+treatment-72no-buy           -58.7    +7.8 [+6.9, +8.8]
+mean no-buy           -58.7    +7.8 [+6.9, +8.8]
+treatment-72even             -62.3    +4.2 [+3.4, +5.0]
+mean even             -62.3    +4.2 [+3.4, +5.0]

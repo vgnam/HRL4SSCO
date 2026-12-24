@@ -1,0 +1,15 @@
+cell,method,reward,difference,low,high
+treatment-72,normal-cases,-104.97,-38.475,-41.21,-35.72975
+mean,normal-cases,-104.97,-38.475,-41.21,-35.72975
+treatment-72,average-cases,-66.495,0.0,0.0,0.0
+mean,average-cases,-66.495,0.0,0.0,0.0
+treatment-72,static-cases,-67.325,-0.83,-2.185125,0.5801249999999981
+mean,static-cases,-67.325,-0.83,-2.185125,0.5801249999999981
+treatment-72,bayes-even,-62.015,4.48,3.70475,5.25
+mean,bayes-even,-62.015,4.48,3.70475,5.25
+treatment-72,dream,-57.081,9.414,8.29195,10.524024999999998
+mean,dream,-57.081,9.414,8.29195,10.524024999999998
+treatment-72,no-buy,-58.657,7.838,6.903925,8.759075
+mean,no-buy,-58.657,7.838,6.903925,8.759075
+treatment-72,even,-62.299,4.196,3.4099500000000003,4.973025
+mean,even,-62.299,4.196,3.4099500000000003,4.973025
