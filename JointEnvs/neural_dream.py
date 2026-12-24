@@ -295,6 +295,18 @@ class Learner:
             out.append((-nn.functional.binary_cross_entropy_with_logits(g, d["yes"], reduction="none"), ent))
         return out
 
+    @staticmethod
+    def pieces(d, limit=2e6):
+        """The same decisions cut into runs of days, so that large graphs fit in memory. Yields (days, elements, sites, part)."""
+        rows = len(d["s"])
+        size = d["s"].shape[1]*(rows+len(d["at"]))
+        for days in torch.arange(rows).chunk(int(np.ceil(size/limit))):
+            low, high = int(days[0]), int(days[-1])
+            el, si = (torch.nonzero((d[k] >= low) & (d[k] <= high))[:, 0] for k in ("at", "day"))
+            part = {k: d[k][days] for k in ("s", "glob", "size", "free")}
+            part |= {k: d[k][el] for k in ("dyn", "near", "ok", "pick")} | {k: d[k][si] for k in ("site", "yes")}
+            yield days, el, si, part | dict(at=d["at"][el]-low, day=d["day"][si]-low)
+
     def imitate(self, store, steps=150, batch=128):
         """The element scores copy the public rule."""
         d = self.pack(store)
@@ -318,8 +330,9 @@ class Learner:
         with torch.no_grad():
             # The average return per day is taken out first, so that the critic learns the rest.
             base = self.shift*d["glob"][:, 0]
-            value = (self.critic(d["s"], d["glob"])+base).numpy().reshape(reward.shape)
-            old = [q for q, _ in self.logs(d, price)]
+            cut = list(self.pieces(d))
+            value = (torch.cat([self.critic(c["s"], c["glob"]) for *_, c in cut])+base).numpy().reshape(reward.shape)
+            old = [[q for q, _ in self.logs(c, price)] for *_, c in cut]
         adv, gae = np.zeros_like(value), 0.
         for t in reversed(range(len(reward))):
             after = value[t+1] if t+1 < len(reward) else 0.
@@ -331,19 +344,22 @@ class Learner:
         rest = 1-self.done/self.updates
         for g in self.opt.param_groups:
             g["lr"] = self.lr*(.1+.9*rest)
-        where = (torch.arange(len(adv)), d["at"], d["day"])
-        weight = (d["free"], torch.ones(len(d["at"])), torch.ones(len(d["day"])))
+        count = len(adv), len(d["at"]), max(len(d["day"]), 1)
         for _ in range(self.epochs):
-            loss, drift = (self.critic(d["s"], d["glob"])-goal).square().mean()*.5, 0.
-            for (new, ent), was, at, w in zip(self.logs(d, price), old, where, weight):
-                ratio = (new-was).exp()
-                gain = torch.minimum(ratio*adv[at], ratio.clamp(1-self.clip, 1+self.clip)*adv[at])
-                loss = loss-(w*(gain+self.entropy*rest*ent)).sum()/len(w)
-                drift = max(drift, (w*(ratio-1-(new-was))).sum().item()/len(w))
+            drift = np.zeros(3)
+            self.opt.zero_grad()
+            for (days, _, _, c), before in zip(cut, old):
+                loss = (self.critic(c["s"], c["glob"])-goal[days]).square().sum()/len(adv)*.5
+                where = torch.arange(len(days)), c["at"], c["day"]
+                for k, ((new, ent), was, at) in enumerate(zip(self.logs(c, price), before, where)):
+                    ratio, a, w = (new-was).exp(), adv[days][at], c["free"] if k == 0 else 1.
+                    gain = torch.minimum(ratio*a, ratio.clamp(1-self.clip, 1+self.clip)*a)
+                    loss = loss-(w*(gain+self.entropy*rest*ent)).sum()/count[k]
+                    drift[k] += (w*(ratio-1-(new-was))).sum().item()/count[k]
+                loss.backward()
+            drift = drift.max()
             if drift > .03:
                 break
-            self.opt.zero_grad()
-            loss.backward()
             nn.utils.clip_grad_norm_([*self.actor.parameters(), *self.critic.parameters()], 1.)
             self.opt.step()
         self.done += 1
@@ -374,9 +390,15 @@ def train(task, seed, episodes=300, updates=240, steps=800, worlds=8, copies=4, 
         warm, crew = [c.state_dict() for c in crew] if refit < 1 else [], []
         for m in range(members):
             order = np.random.default_rng([seed, 61, part, m]).permutation(len(data))
+            done = save and Path(f"{save}.fit{part}-{m}")
+            if done and done.exists():
+                crew.append(torch.load(done, weights_only=False))
+                continue
             crew.append(fit(task, [data[i] for i in order], seed+1000*m, batch=batch, lr=lr,
                             steps=int(steps*refit) if warm else steps, old=warm[m] if warm else None,
                             log=lambda *a: log("model", part, m, *a)).requires_grad_(False))
+            if done:
+                torch.save(crew[-1], done)
         net = crew[0]
         if agent is None:
             agent = Learner(net.mean.shape[0]+4*net.width, seed, updates)
@@ -409,7 +431,8 @@ def run_seed(job):
                                  log=lambda *a: print(task, seed, *a, flush=True))
         (folder/"fit.json").write_text(json.dumps(info), encoding="utf8")
         torch.save([net.state_dict(), actor.state_dict()], file)
-        (folder/"partial.pt").unlink(missing_ok=True)
+        for f in folder.glob("partial.pt*"):
+            f.unlink()
     parts = torch.load(file, weights_only=True)
     net = Neural(len(parts[0]["mean"]), signals).eval()
     actor = Actor(len(parts[0]["mean"])+4*net.width).eval()

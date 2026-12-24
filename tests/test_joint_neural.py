@@ -147,6 +147,21 @@ class DreamTests(unittest.TestCase):
             for x, y in zip(a["data"][0][2], b["data"][0][2]):
                 np.testing.assert_array_equal(x.y, y.y)
 
+    def test_cutting_the_batch_changes_nothing(self):
+        task = "treatment-72"
+        net, agent = self.parts[task]
+        K, cfg, store = KINDS[kind(task)], TASKS[task], Store()
+        play(task, net, [K(cfg, ghost(task, K.Env(cfg, s))) for s in (1, 1, 2, 2)], agent.actor, "sample", store)
+        out, whole = [], Learner.pieces
+        for limit in (1e9, 3000):
+            other = copy.deepcopy(agent)
+            other.pieces = lambda d, limit=limit: whole(d, limit)
+            other.update(store, 4, cfg.price/cfg.budget*10)
+            out.append(torch.cat([p.detach().ravel() for p in [*other.actor.parameters(), *other.critic.parameters()]]))
+        old = torch.cat([p.detach().ravel() for p in [*agent.actor.parameters(), *agent.critic.parameters()]])
+        self.assertLess((out[0]-out[1]).norm(), .01*(out[0]-old).norm())     # rounding only
+        self.assertGreater(len(list(whole(Learner.pack(store), 3000))), 3)
+
     def test_a_stopped_run_goes_on_to_the_same_result(self):
         task, kw = "treatment-72", dict(episodes=18, updates=6, steps=20, refit=.5)
         whole = train(task, 3, **kw)
