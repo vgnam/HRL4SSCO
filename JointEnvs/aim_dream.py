@@ -168,17 +168,18 @@ FEATURES = 25
 
 
 class Actor(nn.Module):
-    def __init__(self, width=64):
+    def __init__(self, width=64, features=FEATURES, sizes=len(SHARES), intents=len(INTENTS)):
         super().__init__()
-        self.body = nn.Sequential(nn.Linear(FEATURES, width), nn.Tanh(), nn.Linear(width, width), nn.Tanh())
-        self.size = nn.Linear(width, len(SHARES))
-        self.intent = nn.Linear(width+len(SHARES), len(INTENTS))
-        self.watch = nn.Linear(width+len(SHARES), len(WATCH))
+        self.sizes = sizes
+        self.body = nn.Sequential(nn.Linear(features, width), nn.Tanh(), nn.Linear(width, width), nn.Tanh())
+        self.size = nn.Linear(width, sizes)
+        self.intent = nn.Linear(width+sizes, intents)
+        self.watch = nn.Linear(width+sizes, len(WATCH))
         for head in (self.size, self.intent, self.watch):
             nn.init.zeros_(head.weight)
             nn.init.zeros_(head.bias)
-        self.register_buffer("mean", torch.zeros(FEATURES))
-        self.register_buffer("sd", torch.ones(FEATURES))
+        self.register_buffer("mean", torch.zeros(features))
+        self.register_buffer("sd", torch.ones(features))
 
     def forward(self, x, size=None):
         """Logits of the size, and of intent and share of monitors given the size."""
@@ -186,17 +187,17 @@ class Actor(nn.Module):
         first = self.size(h)
         if size is None:
             return h, first
-        j = torch.cat([h, nn.functional.one_hot(size, len(SHARES)).float()], 1)
+        j = torch.cat([h, nn.functional.one_hot(size, self.sizes).float()], 1)
         return first, self.intent(j), self.watch(j)
 
 
 class Critic(nn.Module):
-    def __init__(self, width=64):
+    def __init__(self, width=64, features=FEATURES+10):
         super().__init__()
-        self.body = nn.Sequential(nn.Linear(FEATURES+10, width), nn.Tanh(), nn.Linear(width, width), nn.Tanh(),
+        self.body = nn.Sequential(nn.Linear(features, width), nn.Tanh(), nn.Linear(width, width), nn.Tanh(),
                                   nn.Linear(width, 1))
-        self.register_buffer("mean", torch.zeros(FEATURES+10))
-        self.register_buffer("sd", torch.ones(FEATURES+10))
+        self.register_buffer("mean", torch.zeros(features))
+        self.register_buffer("sd", torch.ones(features))
 
     def forward(self, x):
         return self.body((x-self.mean)/self.sd)[:, 0]
@@ -269,20 +270,21 @@ def play(cfg, env, base, model, actor, sample=False, rng=None, mode="dream", kee
 
 class PPO:
     """PPO on imagined episodes. The critic knows the drawn law, the actor does not."""
-    def __init__(self, seed, updates, worlds=8, copies=4, epochs=6, clip=.2, lam=.95, lr=1e-3, entropy=.04):
+    def __init__(self, seed, updates, worlds=8, copies=4, epochs=6, clip=.2, lam=.95, lr=1e-3, entropy=.04, nets=None):
         torch.manual_seed(seed)
-        self.actor, self.critic = Actor(), Critic()
+        self.actor, self.critic = nets() if nets else (Actor(), Critic())
         self.rng = np.random.default_rng([seed, 21])
         self.opt = torch.optim.Adam([*self.actor.parameters(), *self.critic.parameters()], lr=lr)
         self.updates, self.worlds, self.copies, self.epochs = updates, worlds, copies, epochs
         self.clip, self.lam, self.lr, self.entropy, self.done, self.scale = clip, lam, lr, entropy, 0, None
 
-    def update(self, cfg, bases, model):
+    def update(self, cfg, bases, model, imagine=None):
+        imagine = imagine or (lambda base, seed: play(cfg, Dream(cfg, base, model, seed), base, model, self.actor, True, self.rng, keep=True))
         rows, totals = [], []
         for _ in range(self.worlds):
             base, seed = bases[self.rng.integers(len(bases))], int(self.rng.integers(2**31))
             for _ in range(self.copies):                   # same graph, law and noise, other choices
-                r = play(cfg, Dream(cfg, base, model, seed), base, model, self.actor, True, self.rng, keep=True)
+                r = imagine(base, seed)
                 rows.append(r["steps"])
                 totals.append(r["total"])
         flat = [s for steps in rows for s in steps]
