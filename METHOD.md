@@ -2,6 +2,9 @@
 
 > **Method chính hiện tại là bản actor-critic trong world model, mô tả ở mục 0.** Các mục 1–9 là bản trước (học giá trị tiền để dành `G`), giữ làm đối chứng.
 
+> **Phương pháp chính là mục 0c.** Mục 0 và 0b dùng bảng luật viết tay, tức đã biết trước cấu trúc của luật ẩn,
+> nên không tính là đối thủ và không đưa vào so sánh. Chỉ so với heuristic có sẵn và WS-Option.
+
 ## 0. Actor-critic trong world model (`aim_world.py`, `aim_dream.py`)
 
 1. **World model.** Mỗi nhóm thuộc một trong 12 kiểu ẩn. Mỗi kiểu là hai đường cong theo số bạn đã kích hoạt `e`: `p_k(e)` xác suất theo trong ngày, `q_k(e)` xác suất báo cáo ghi "đã đủ". Học bằng EM từ các ván đã chơi.
@@ -81,7 +84,7 @@ reward trong ngày được chia theo kết quả công khai, vì bản gốc ch
 | Điều trị K=36 | −98,9 | −98,4 | −98,8 | −92,0 | **−92,1** |
 | Điều trị K=72 | −63,9 | −61,1 | −61,1 | −58,4 | **−56,4** |
 
-## 0c. World model mạng nơ-ron dùng chung (`neural.py`), đang làm
+## 0c. Phương pháp chính: world model mạng nơ-ron dùng chung (`neural.py`)
 
 Bản ở mục 0 và 0b cần viết tay dạng luật cho từng bài. `neural.py` thay bằng một mạng chung theo Dreamer:
 trí nhớ cho từng đối tượng và từng nhóm, biến ẩn ngẫu nhiên theo nhóm (prior/posterior), đầu ra là lớp của tín hiệu quan sát.
@@ -89,12 +92,12 @@ Mỗi bài chỉ khai báo tín hiệu và luật công khai (chi phí, tập h�
 
 Sai số đoán trước một ngày, trên 40 ván chưa thấy (âm log-xác suất mỗi quan sát, thấp hơn là tốt; 1 seed; không có báo cáo mua):
 
-| Bài | Không nhớ gì | Mạng, 300 ván | Mạng, 1000 ván | Bảng viết tay | Bayes | Thu được (300 ván) |
-|---|---:|---:|---:|---:|---:|---:|
-| Điều trị K=72 | 0,4421 | 0,4286 | 0,4283 | 0,4254 | 0,4251 | 79% |
-| RPP K=20 | 2,0131 | 1,9211 | – | 1,8357 | 1,8357 | 52% |
-| Phân phối K=40 | 1,5534 | 1,5207 | 1,4982 | 1,4458 | 1,4443 | 30% (1000 ván: 51%) |
-| AIM B | 0,0200 | 0,0191 | – | 0,0169 | 0,0169 | 29% |
+| Bài | Không nhớ gì | Mạng, 300 ván | Mạng, 1000 ván | Bayes | Thu được (300 ván) |
+|---|---:|---:|---:|---:|---:|
+| Điều trị K=72 | 0,4421 | 0,4286 | 0,4283 | 0,4251 | 79% |
+| RPP K=20 | 2,0131 | 1,9211 | – | 1,8357 | 52% |
+| Phân phối K=40 | 1,5534 | 1,5207 | 1,4982 | 1,4443 | 30% (1000 ván: 51%) |
+| AIM B | 0,0200 | 0,0191 | – | 0,0169 | 29% |
 
 "Thu được" = phần khoảng cách từ "không nhớ gì" (lấy bản tốt hơn trong hai lần chạy) tới Bayes.
 
@@ -105,12 +108,12 @@ Phần chọn phần tử khởi động bằng cách bắt chước heuristic, 
 
 Dev, bản đầu, 60 ván, chưa phải kết quả chính thức (RPP, phân phối, điều trị: 2 seed; AIM: 1 seed):
 
-| Bài | Heuristic tốt nhất | Seed 1 | Seed 2 | Trung bình | Bảng viết tay |
-|---|---:|---:|---:|---:|---:|
-| Phân phối K=40 | 129,3 | 141,1 | 145,2 | **143,1** | 162,4 |
-| RPP K=20 | 18,81 | 19,12 | 19,00 | **19,06** | 19,41 |
-| Điều trị K=72 | **−63,9** | −59,9 | −70,0 | −64,9 | −56,4 |
-| AIM B | 165,2 | 169,1 | – | 169,1 | 219,1 |
+| Bài | Heuristic tốt nhất | Seed 1 | Seed 2 | Trung bình |
+|---|---:|---:|---:|---:|
+| Phân phối K=40 | 129,3 | 141,1 | 145,2 | **143,1** |
+| RPP K=20 | 18,81 | 19,12 | 19,00 | **19,06** |
+| Điều trị K=72 | **−63,9** | −59,9 | −70,0 | −64,9 |
+| AIM B | 165,2 | 169,1 | – | 169,1 |
 
 Lỗi thấy ở điều trị, seed 2: mua khoảng 22 báo cáo thì mạng tưởng tượng −39,6 nhưng thật là −72,4.
 Mạng coi việc quan sát là nguyên nhân làm giảm ca bệnh. AIM: mạng tưởng tượng 242 nhưng thật là 169.
@@ -120,14 +123,14 @@ Mạng coi việc quan sát là nguyên nhân làm giảm ca bệnh. AIM: mạng
 
 3 seed, cùng 200 ván test chính thức. Trung bình (chênh lệch so với heuristic chia đều, khoảng tin cậy 95%):
 
-| Bài | Heuristic | WS-Option | Recurrent WS | World model bảng + RL |
-|---|---:|---:|---:|---:|
-| RPP K=20 | 18,7 | 18,1 (−0,5 [−0,7; −0,3]) | 18,1 (−0,6 [−0,7; −0,4]) | **19,3** |
-| RPP K=40 | 27,7 | 26,0 (−1,7 [−2,0; −1,4]) | 25,7 (−2,0 [−2,5; −1,4]) | **28,9** |
-| Phân phối K=40 | 123,9 | 116,8 (−7,1 [−16,0; 0,3]) | 123,2 (−0,7 [−7,0; 7,0]) | **156,6** |
-| Phân phối K=80 | 274,1 | 259,9 (−14,2 [−39,4; 11,3]) | 253,8 (−20,3 [−35,4; −3,6]) | **326,4** |
-| Điều trị K=36 | −102,0 | −111,8 (−9,8 [−11,5; −8,0]) | −111,5 (−9,5 [−11,2; −7,7]) | **−92,1** |
-| Điều trị K=72 | −66,5 | −79,2 (−12,8 [−18,6; −4,0]) | −78,4 (−11,9 [−19,0; −5,8]) | **−57,1** |
+| Bài | Heuristic | WS-Option | Recurrent WS |
+|---|---:|---:|---:|
+| RPP K=20 | 18,7 | 18,1 (−0,5 [−0,7; −0,3]) | 18,1 (−0,6 [−0,7; −0,4]) |
+| RPP K=40 | 27,7 | 26,0 (−1,7 [−2,0; −1,4]) | 25,7 (−2,0 [−2,5; −1,4]) |
+| Phân phối K=40 | 123,9 | 116,8 (−7,1 [−16,0; 0,3]) | 123,2 (−0,7 [−7,0; 7,0]) |
+| Phân phối K=80 | 274,1 | 259,9 (−14,2 [−39,4; 11,3]) | 253,8 (−20,3 [−35,4; −3,6]) |
+| Điều trị K=36 | −102,0 | −111,8 (−9,8 [−11,5; −8,0]) | −111,5 (−9,5 [−11,2; −7,7]) |
+| Điều trị K=72 | −66,5 | −79,2 (−12,8 [−18,6; −4,0]) | −78,4 (−11,9 [−19,0; −5,8]) |
 
 WS học từ 1000 ván thật, không mua báo cáo. AIM còn đang chạy.
 
