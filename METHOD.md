@@ -1,5 +1,33 @@
 # Residual-Joint: hôm nay hành động, mua thông tin, hay để dành tiền?
 
+> **Method chính hiện tại là bản actor-critic trong world model, mô tả ở mục 0.** Các mục 1–9 là bản trước (học giá trị tiền để dành `G`), giữ làm đối chứng.
+
+## 0. Actor-critic trong world model (`aim_world.py`, `aim_dream.py`)
+
+1. **World model.** Mỗi nhóm thuộc một trong 12 kiểu ẩn. Mỗi kiểu là hai đường cong theo số bạn đã kích hoạt `e`: `p_k(e)` xác suất theo trong ngày, `q_k(e)` xác suất báo cáo ghi "đã đủ". Học bằng EM từ các ván đã chơi.
+   Belief về kiểu của mỗi nhóm cập nhật bằng Bayes, từ phản hồi miễn phí và báo cáo đã mua.
+2. **Actor**, theo thứ tự của INTACT-RL: `π(b|s)` chi bao nhiêu, `π(z|s,b)` kiểu tác động, `π(m|s,b)` theo dõi bao nhiêu. Bộ giải mã tham lam trên đồ thị biến `(b, z)` thành tập người, dùng đường cong mà belief kỳ vọng.
+3. **Critic** `V(s, luật)`. Trong ván tưởng tượng, luật do chính model bốc ra nên critic được xem. Actor chỉ thấy thông tin công khai và belief. Lúc test không dùng critic.
+4. **Train.** 300 ván thật chỉ để học world model: 100 ván ngẫu nhiên, 200 ván do actor đang học chơi. PPO cập nhật hoàn toàn trên ván tưởng tượng. Cuối cùng train 3 actor và giữ actor tốt nhất **trong ván tưởng tượng**.
+
+**Agent được cho biết cấu trúc:** người cùng nhóm chung một luật, và phản ứng chỉ phụ thuộc `e`. Không được cho biết ngưỡng, xác suất, số luật hay độ sai của báo cáo.
+
+**Khác INTACT-RL:** policy học trong world model thay vì trên env; có belief về luật ẩn; có mua báo cáo; bộ giải mã dựa trên model thay vì mạng.
+
+**Kết quả dev** (B, C, E, 2 seed, 60 ván mỗi cấu hình; đã dùng để chỉnh method nên không phải kết quả chính thức):
+
+| Bản | Điểm | So với heuristic dồn ngày đầu |
+|---|---:|---:|
+| Heuristic `normal-score` | 243,2 | 0 |
+| Một actor (2/6 lần kẹt ở "chi hết ngày đầu") | 271,2 | +28,0 |
+| **Tốt nhất trong 3 actor** | **284,5** | **+41,2 [+36,2; +46,5]** |
+| Như trên, chi hết ngày đầu | 247,0 | +3,7 |
+| Như trên, belief không được cập nhật | 245,8 | +2,5 |
+| Lịch cố định (1000 ván thật) | 276,7 | +33,5 |
+
+World model học từ 100–300 ván đoán ngày mai ngang bộ lọc Bayes biết trước họ luật.
+Bản này cũng gần như không mua báo cáo.
+
 Phương pháp cho bài toán trong `FORMULATION.md`. Ký hiệu giữ nguyên theo file đó.
 `K` luôn là tổng ngân sách của bài toán, cùng với `n` và `T`. Phần "giữ tiền" của phương pháp ký hiệu là `G`.
 
