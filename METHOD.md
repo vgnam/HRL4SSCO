@@ -134,7 +134,7 @@ Nhãn vô dụng không làm mạng tệ hơn không nhãn, tức mạng tự h�
 rồi đọc lại điều các ngăn và các đối tượng nối với nó biết. Số ngăn là cỡ của mạng, không phải số nhóm thật.
 Các bảng phía trên của mục này là của bản cũ, có dùng nhãn nhóm.
 
-## 0d. WS-Option và Recurrent WS-Option trên RPP, phân phối, điều trị
+## 0d. WS-Option và Recurrent WS-Option trên bốn bài
 
 3 seed, cùng 200 ván test chính thức. Trung bình (chênh lệch so với heuristic chia đều, khoảng tin cậy 95%):
 
@@ -147,7 +147,20 @@ Các bảng phía trên của mục này là của bản cũ, có dùng nhãn nh
 | Điều trị K=36 | −102,0 | −111,8 (−9,8 [−11,5; −8,0]) | −111,5 (−9,5 [−11,2; −7,7]) |
 | Điều trị K=72 | −66,5 | −79,2 (−12,8 [−18,6; −4,0]) | −78,4 (−11,9 [−19,0; −5,8]) |
 
-WS học từ 1000 ván thật, không mua báo cáo. AIM còn đang chạy.
+Trên ba bài này WS học từ 1000 ván thật.
+
+AIM (600 ván thật, 3 seed, 200 ván test). Heuristic là quy tắc có sẵn tốt nhất của từng cấu hình: `normal-degree` ở A, `normal-score` ở B–F.
+
+| Cấu hình (T, K) | Heuristic | WS-Option | Recurrent WS |
+|---|---:|---:|---:|
+| A (20, 10) | 45,0 | 31,3 (−13,7 [−24,8; −1,4]) | 37,2 (−7,7 [−19,5; 5,3]) |
+| B (20, 25) | 165,9 | 113,8 (−52,1 [−64,7; −40,1]) | 114,6 (−51,4 [−70,3; −36,2]) |
+| C (20, 50) | 319,1 | 279,4 (−39,7 [−64,0; −19,0]) | 281,0 (−38,1 [−47,8; −29,1]) |
+| D (20, 75) | 402,6 | 405,8 (+3,2 [−10,4; 13,6]) | 402,9 (+0,4 [−8,1; 7,4]) |
+| E (10, 50) | 221,3 | 190,8 (−30,5 [−46,7; −18,0]) | 187,1 (−34,3 [−42,7; −25,9]) |
+| F (40, 50) | 402,7 | 375,4 (−27,2 [−36,1; −17,7]) | 368,7 (−33,9 [−57,3; −15,0]) |
+
+WS không mua báo cáo. WS được cho biết nhãn nhóm.
 
 ## 1. Ý tưởng
 
