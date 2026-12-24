@@ -6,7 +6,7 @@
  "members": 1,
  "batch": 8,
  "lr": 0.002,
- "refit": 1.0,
+ "refit": 0.5,
  "tests": 60,
  "test_seed": 7,
  "split": "dev"

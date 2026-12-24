@@ -1,12 +1,12 @@
 {
- "task": "aim-B",
+ "task": "treatment-72",
  "episodes": 300,
- "updates": 150,
- "steps": 2000,
+ "updates": 240,
+ "steps": 1000,
  "members": 1,
- "batch": 4,
+ "batch": 8,
  "lr": 0.002,
- "refit": 0.35,
+ "refit": 0.5,
  "tests": 60,
  "test_seed": 7,
  "split": "dev"

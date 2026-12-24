@@ -130,6 +130,10 @@ Mạng coi việc quan sát là nguyên nhân làm giảm ca bệnh. AIM: mạng
 
 Nhãn vô dụng không làm mạng tệ hơn không nhãn, tức mạng tự học được nhãn có đáng tin không. Nhưng thiếu nhãn có ích thì phần lớn lợi thế đoán luật mất.
 
+**Bản hiện tại không nhận nhãn nhóm.** Mỗi ngày mạng tự xếp mềm từng đối tượng vào 8 ngăn dựa trên trí nhớ và đặc trưng công khai của nó,
+rồi đọc lại điều các ngăn và các đối tượng nối với nó biết. Số ngăn là cỡ của mạng, không phải số nhóm thật.
+Các bảng phía trên của mục này là của bản cũ, có dùng nhãn nhóm.
+
 ## 0d. WS-Option và Recurrent WS-Option trên RPP, phân phối, điều trị
 
 3 seed, cùng 200 ván test chính thức. Trung bình (chênh lệch so với heuristic chia đều, khoảng tin cậy 95%):

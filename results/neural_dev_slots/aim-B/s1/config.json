@@ -2,7 +2,7 @@
  "task": "aim-B",
  "episodes": 300,
  "updates": 150,
- "steps": 2000,
+ "steps": 1500,
  "members": 1,
  "batch": 4,
  "lr": 0.002,
