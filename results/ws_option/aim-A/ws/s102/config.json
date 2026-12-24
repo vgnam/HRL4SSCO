@@ -1,0 +1,9 @@
+{
+ "task": "aim-A",
+ "method": "ws",
+ "episodes": 600,
+ "updates": 2,
+ "tests": 200,
+ "test_seed": 20261226,
+ "split": "test"
+}

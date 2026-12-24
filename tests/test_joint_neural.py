@@ -1,4 +1,5 @@
 """Neural world model: declared signals, hidden information, symmetry, likelihood and learning."""
+import copy
 import unittest
 
 import numpy as np
@@ -139,6 +140,16 @@ class DreamTests(unittest.TestCase):
             old = [v.clone() for v in agent.actor.parameters()]
             agent.update(store, 3, cfg.price/cfg.budget*10)
             self.assertTrue(any(not torch.equal(a, b) for a, b in zip(old, agent.actor.parameters())))
+
+    def test_a_copy_of_the_model_imagines_the_same_episode(self):
+        """The model that draws the outcomes keeps its own memory up to date."""
+        for task in ONE:
+            net, agent = self.parts[task]
+            K, cfg = KINDS[kind(task)], TASKS[task]
+            a, b = (play(task, net, [K(cfg, ghost(task, K.Env(cfg, 1)))], agent.actor, "sample", None,
+                         torch.Generator().manual_seed(2), True, w) for w in (None, copy.deepcopy(net)))
+            for x, y in zip(a["data"][0][2], b["data"][0][2]):
+                np.testing.assert_array_equal(x.y, y.y)
 
     def test_real_play_ignores_hidden_state_and_reports_can_be_banned(self):
         for task in ONE:

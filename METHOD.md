@@ -103,13 +103,33 @@ Actor chọn mức chi, thêm từng phần tử một (điểm số do mạng h
 Phần chọn phần tử khởi động bằng cách bắt chước heuristic, sau đó học bằng PPO trong ván do mạng tưởng tượng.
 300 ván thật chia ba đợt: đợt đầu ngẫu nhiên, hai đợt sau do actor đang học chơi; ván thật chỉ dùng để fit mạng.
 
-Dev, **mới 1 seed**, 60 ván, chưa phải kết quả chính thức:
+Dev, bản đầu, 60 ván, chưa phải kết quả chính thức (RPP, phân phối, điều trị: 2 seed; AIM: 1 seed):
 
-| Bài | Heuristic tốt nhất | Mạng, chia đều | Mạng, không mua | Mạng, đầy đủ | Bản bảng viết tay (2 seed) |
+| Bài | Heuristic tốt nhất | Seed 1 | Seed 2 | Trung bình | Bảng viết tay |
 |---|---:|---:|---:|---:|---:|
-| Điều trị K=72 | −63,9 | −61,4 | −59,9 | **−59,9** | −56,4 |
-| Phân phối K=40 | 129,3 | 133,4 | 135,3 | **141,1** | 162,4 |
-| RPP K=20 | 18,81 | 19,12 | 19,12 | **19,12** | 19,41 |
+| Phân phối K=40 | 129,3 | 141,1 | 145,2 | **143,1** | 162,4 |
+| RPP K=20 | 18,81 | 19,12 | 19,00 | **19,06** | 19,41 |
+| Điều trị K=72 | **−63,9** | −59,9 | −70,0 | −64,9 | −56,4 |
+| AIM B | 165,2 | 169,1 | – | 169,1 | 219,1 |
+
+Lỗi thấy ở điều trị, seed 2: mua khoảng 22 báo cáo thì mạng tưởng tượng −39,6 nhưng thật là −72,4.
+Mạng coi việc quan sát là nguyên nhân làm giảm ca bệnh. AIM: mạng tưởng tượng 242 nhưng thật là 169.
+Đang sửa: giấu ngẫu nhiên báo cáo khỏi trí nhớ khi fit, và cho nhiều mạng thay nhau sinh ván.
+
+## 0d. WS-Option và Recurrent WS-Option trên RPP, phân phối, điều trị
+
+3 seed, cùng 200 ván test chính thức. Trung bình (chênh lệch so với heuristic chia đều, khoảng tin cậy 95%):
+
+| Bài | Heuristic | WS-Option | Recurrent WS | World model bảng + RL |
+|---|---:|---:|---:|---:|
+| RPP K=20 | 18,7 | 18,1 (−0,5 [−0,7; −0,3]) | 18,1 (−0,6 [−0,7; −0,4]) | **19,3** |
+| RPP K=40 | 27,7 | 26,0 (−1,7 [−2,0; −1,4]) | 25,7 (−2,0 [−2,5; −1,4]) | **28,9** |
+| Phân phối K=40 | 123,9 | 116,8 (−7,1 [−16,0; 0,3]) | 123,2 (−0,7 [−7,0; 7,0]) | **156,6** |
+| Phân phối K=80 | 274,1 | 259,9 (−14,2 [−39,4; 11,3]) | 253,8 (−20,3 [−35,4; −3,6]) | **326,4** |
+| Điều trị K=36 | −102,0 | −111,8 (−9,8 [−11,5; −8,0]) | −111,5 (−9,5 [−11,2; −7,7]) | **−92,1** |
+| Điều trị K=72 | −66,5 | −79,2 (−12,8 [−18,6; −4,0]) | −78,4 (−11,9 [−19,0; −5,8]) | **−57,1** |
+
+WS học từ 1000 ván thật, không mua báo cáo. AIM còn đang chạy.
 
 ## 1. Ý tưởng
 

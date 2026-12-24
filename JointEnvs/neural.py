@@ -197,11 +197,14 @@ class Neural(nn.Module):
             total = total+q.log_softmax(1).gather(1, c.clamp(min=0)[:, None])[:, 0]*(c >= 0)
         return total
 
-    def loss(self, b):
+    def loss(self, b, hide=None):
+        """hide: per object, share of the second signal kept from the memory. The course of the episode is the
+        same with and without it, so the model cannot take the act of observing for a cause."""
         state, total, count = self.begin(b), 0., 0
         for x, amount, y in zip(b.x, b.amount, b.y):
             e, told = self.see(b, x, amount), None
             told = self.told(e, y)
+            seen = told if hide is None else self.told(e, torch.stack([y[:, 0], torch.where(torch.rand(b.n) < hide, -1, y[:, 1])], 1))
             prior = self.split(self.prior(torch.cat([b.pool(e), state[1]], 1)))
             post = self.split(self.post(torch.cat([b.pool(e), b.pool(told), state[1]], 1)))
             z = gumbel_softmax(post, hard=True, dim=2).flatten(1)
@@ -209,7 +212,7 @@ class Neural(nn.Module):
             kl = lambda p, q: (p.exp()*(p-q)).sum()
             total = total+nll+.8*kl(post.detach(), prior)+.2*kl(post, prior.detach())
             count += int((y >= 0).sum())
-            state = self.advance(b, state, told)
+            state = self.advance(b, state, seen)
         return total/count
 
     @torch.no_grad()
@@ -241,7 +244,9 @@ def fit(task, data, groups, seed, steps=1500, batch=8, lr=2e-3, remember=True, h
     for i in range(steps):
         for g in opt.param_groups:
             g["lr"] = lr*min(1, (i+1)/50)*(.02+.98*.5*(1+np.cos(np.pi*i/steps)))
-        value = net.loss(Batch([train[j] for j in rng.choice(len(train), min(batch, len(train)), replace=False)], groups))
+        b = Batch([train[j] for j in rng.choice(len(train), min(batch, len(train)), replace=False)], groups)
+        share = torch.tensor([0., .5, 1.])[torch.randint(3, (len(b.group)//len(train[0][0]),))]
+        value = net.loss(b, share.repeat_interleave(len(train[0][0])))
         opt.zero_grad()
         value.backward()
         nn.utils.clip_grad_norm_(net.parameters(), 10.)

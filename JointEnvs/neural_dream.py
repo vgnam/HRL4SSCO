@@ -144,14 +144,17 @@ class Store:
 
 
 @torch.no_grad()
-def play(task, net, problems, actor=None, mode="sample", store=None, gen=None, data=False):
-    """Runs episodes side by side. Ghost environments get their outcomes from the model `net`.
+def play(task, net, problems, actor=None, mode="sample", store=None, gen=None, data=False, world=None):
+    """Runs episodes side by side. Ghost environments get their outcomes from the model `world`
+    (default `net`). The actor always reads the memory of `net`, as in a real episode.
 
     mode: sample, greedy, no-buy (greedy, no reports), even (greedy elements, even pace, no reports),
     rule (the public rule at the even pace)."""
     cfg, B, n = problems[0].cfg, len(problems), problems[0].cfg.n
     b = Batch([(p.group, p.edges, []) for p in problems], cfg.groups)
-    state, total, bought = net.begin(b), np.zeros(B), np.zeros(B, int)
+    world = world or net
+    other, total, bought = world.begin(b), np.zeros(B), np.zeros(B, int)
+    state = net.begin(b)
     links = [np.zeros((n, n), np.float32) for _ in problems]
     for a, p in zip(links, problems):
         a[p.edges[1], p.edges[0]] = 1
@@ -230,12 +233,13 @@ def play(task, net, problems, actor=None, mode="sample", store=None, gen=None, d
         amount = np.array([np.bincount(np.asarray(a, int), minlength=n) for a in picks], np.float32)
         e = net.see(b, xs, torch.from_numpy(amount.ravel()))
         if any(hasattr(p.env, "fate") for p in problems):
-            prior = net.split(net.prior(torch.cat([b.pool(e), state[1]], 1))).exp()
-            z = one_hot(torch.multinomial(prior.reshape(-1, net.options), 1, generator=gen).reshape(-1, net.draws), net.options).float().flatten(1)
+            f = e if world is net else world.see(b, xs, torch.from_numpy(amount.ravel()))
+            prior = world.split(world.prior(torch.cat([b.pool(f), other[1]], 1))).exp()
+            z = one_hot(torch.multinomial(prior.reshape(-1, world.options), 1, generator=gen).reshape(-1, world.draws), world.options).float().flatten(1)
             told = torch.from_numpy(np.concatenate([p.env.telling(a) for p, a in zip(problems, amount)]))
-            one = net.logits(b, e, state, z, torch.full((b.n,), -1))[0]
+            one = world.logits(b, f, other, z, torch.full((b.n,), -1))[0]
             y0 = torch.multinomial(one.softmax(1), 1, generator=gen)[:, 0]
-            two = net.logits(b, e, state, z, torch.where(told, y0, -1))[1]
+            two = world.logits(b, f, other, z, torch.where(told, y0, -1))[1]
             y1 = torch.multinomial(two.softmax(1), 1, generator=gen)[:, 0]
             jitter = torch.rand(b.n, generator=gen).double().numpy()
             for i, p in enumerate(problems):
@@ -259,7 +263,12 @@ def play(task, net, problems, actor=None, mode="sample", store=None, gen=None, d
             store.glob += list(glob)
             store.size += c.tolist()
             store.free += free.tolist()
-        state = net.advance(b, state, net.told(e, torch.from_numpy(np.concatenate(ys))))
+        y = torch.from_numpy(np.concatenate(ys))
+        state = net.advance(b, state, net.told(e, y))
+        if world is net:
+            other = state
+        elif any(hasattr(p.env, "fate") for p in problems):
+            other = world.advance(b, other, world.told(f, y))
     return dict(total=total, bought=bought, spent=spent, data=[(p.group, p.edges, d) for p, d in zip(problems, days)])
 
 
@@ -348,8 +357,11 @@ class Learner:
         return float(reward.sum(0).mean())
 
 
-def train(task, seed, episodes=300, updates=240, steps=800, worlds=8, copies=4, log=lambda *a: None):
-    """A third of the real episodes at random, a third by the actor in training, a third after a refit."""
+def train(task, seed, episodes=300, updates=240, steps=800, worlds=8, copies=4, members=3, log=lambda *a: None):
+    """A third of the real episodes at random, a third by the actor in training, a third after a refit.
+
+    `members` models are fitted on the same episodes. The actor reads the first one; imagined episodes
+    come from each in turn, so that an error of a single model does not pay."""
     cfg, Kind, ids = TASKS[task], KINDS[kind(task)], seeds(seed, "train", episodes)
     rng, gen = np.random.default_rng([seed, 60]), torch.Generator().manual_seed(seed)
     fake = lambda s: Kind(cfg, ghost(task, Kind.Env(cfg, s)))
@@ -360,8 +372,12 @@ def train(task, seed, episodes=300, updates=240, steps=800, worlds=8, copies=4, 
             data = [record(task, s, explorer(rng)) for s in mine]
         else:
             data += play(task, net, [start(task, s) for s in mine], agent.actor, "sample", gen=gen, data=True)["data"]
-        order = np.random.default_rng([seed, 61, part]).permutation(len(data))
-        net = fit(task, [data[i] for i in order], cfg.groups, seed, steps=steps, log=lambda *a: log("model", part, *a)).requires_grad_(False)
+        crew = []
+        for m in range(members):
+            order = np.random.default_rng([seed, 61, part, m]).permutation(len(data))
+            crew.append(fit(task, [data[i] for i in order], cfg.groups, seed+1000*m, steps=steps,
+                            log=lambda *a: log("model", part, m, *a)).requires_grad_(False))
+        net = crew[0]
         if agent is None:
             agent = Learner(net.mean.shape[0]+4*net.width, seed, updates)
             store = Store()
@@ -370,7 +386,8 @@ def train(task, seed, episodes=300, updates=240, steps=800, worlds=8, copies=4, 
         for i in range(updates//3):
             pick = [int(rng.choice(ids[:(part+1)*episodes//3])) for _ in range(worlds)]
             store = Store()
-            play(task, net, [fake(s) for s in pick for _ in range(copies)], agent.actor, "sample", store, gen)
+            play(task, net, [fake(s) for s in pick for _ in range(copies)], agent.actor, "sample", store, gen,
+                 world=crew[i % members])
             trace.append(round(agent.update(store, worlds*copies, cfg.price/cfg.budget*10), 2))
             if (i+1) % 10 == 0:
                 log("actor", part, i+1, float(np.mean(trace[-10:])))
@@ -384,7 +401,7 @@ def run_seed(job):
     signals = SIGNALS[kind(task)]
     prepare(folder, meta)
     if not file.exists():
-        net, actor, info = train(task, seed, meta["episodes"], meta["updates"], meta["steps"],
+        net, actor, info = train(task, seed, meta["episodes"], meta["updates"], meta["steps"], members=meta["members"],
                                  log=lambda *a: print(task, seed, *a, flush=True))
         (folder/"fit.json").write_text(json.dumps(info), encoding="utf8")
         torch.save([net.state_dict(), actor.state_dict()], file)
@@ -413,13 +430,14 @@ def main(argv=None):
     p.add_argument("--episodes", type=int, default=300)
     p.add_argument("--updates", type=int, default=240)
     p.add_argument("--steps", type=int, default=1000, help="Adam steps of each fit of the world model")
+    p.add_argument("--members", type=int, default=3, help="World models that imagine episodes")
     p.add_argument("--tests", type=int, default=200)
     p.add_argument("--test-seed", type=int, default=20261226)
     p.add_argument("--split", choices=("test", "dev"), default="test")
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--out", type=Path, default=Path("results/neural"))
     a = p.parse_args(argv)
-    jobs = [(dict(task=t, episodes=a.episodes, updates=a.updates, steps=a.steps, tests=a.tests, test_seed=a.test_seed, split=a.split),
+    jobs = [(dict(task=t, episodes=a.episodes, updates=a.updates, steps=a.steps, members=a.members, tests=a.tests, test_seed=a.test_seed, split=a.split),
              s, str(a.out/t/f"s{s}")) for t in a.tasks for s in a.seeds]
     with ProcessPoolExecutor(a.workers) as pool:
         for f in [pool.submit(run_seed, j) for j in jobs]:
