@@ -126,6 +126,7 @@ Mạng coi việc quan sát là nguyên nhân làm giảm ca bệnh. AIM: mạng
 |---|---:|---:|---:|
 | Điều trị K=72 | 0,4282 | 0,4378 | 0,4381 |
 | Phân phối K=40 | 1,5076 | 1,5760 | 1,5785 |
+| RPP K=20 | 1,9508 | 2,2643 | 2,2448 |
 
 Nhãn vô dụng không làm mạng tệ hơn không nhãn, tức mạng tự học được nhãn có đáng tin không. Nhưng thiếu nhãn có ích thì phần lớn lợi thế đoán luật mất.
 
