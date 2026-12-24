@@ -1,0 +1,9 @@
+{
+ "cell": "F",
+ "episodes": 300,
+ "updates": 300,
+ "price": 0.5,
+ "tests": 200,
+ "test_seed": 20261226,
+ "split": "test"
+}
