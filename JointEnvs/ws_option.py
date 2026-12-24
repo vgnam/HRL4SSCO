@@ -7,7 +7,7 @@ the wake stage the upper network chooses the budget.
 
 Kept from the source: the two levels and their targets, sleep then wake, epsilon .9 -> .1, discount
 .99, learning rates 1e-3 and 1e-4, batch 32, target copy every 10 steps, a 3-round graph network.
-Changed, because the laws are hidden:
+Changed:
 * The source splits the reward of a day among its elements by simulating the true environment.
   Here the split uses only public outcomes (problems.Problem.split).
 * A null action is not needed: the target of the last element of a day is the first of the next one.
@@ -16,6 +16,7 @@ Changed, because the laws are hidden:
 ws          acts on the last public observation, as in the source.
 recurrent   a GRU per object also reads the mean of its group, so it can infer the hidden laws.
 Neither buys reports: the source has no such decision.
+*-average   the learned lower network with the even budget of the sleep stage.
 """
 import argparse
 from collections import deque
@@ -32,7 +33,14 @@ from . import aim_reserve as old
 from .aim_learn import make, prepare, seeds, write
 from .problems import RULES, TASKS, pace, rule_episode, start
 
-GAMMA, DYNAMIC = .99, 5
+GAMMA, DYNAMIC, OPTION = .99, 5, 8
+
+
+def option_row(b, cash, days, cfg):
+    """The option of the source (days left, budget left, budget today), and the pace it implies."""
+    pace = b*days/max(cash, 1e-9)                           # 1 = even split of what is left
+    return [b/cfg.budget*3, (cash-b)/cfg.budget*3, days/cfg.days*3, min(pace, 3), min(max(pace-2, 0), 6)/2, (pace-1)**2/(1+pace)**2*3,
+            b/max(cash, 1e-9)*3, 3.*(b == 0)]
 
 
 class Net(nn.Module):
@@ -45,7 +53,7 @@ class Net(nn.Module):
         self.first = nn.Linear(width+DYNAMIC, width)
         self.rounds = nn.ModuleList(nn.Linear(2*width, width) for _ in range(3))
         self.value = nn.Sequential(nn.Linear(3*width+DYNAMIC, width), nn.ReLU(), nn.Linear(width, 1))
-        self.option = nn.Sequential(nn.Linear(2*width+3, width), nn.ReLU(), nn.Linear(width, width), nn.ReLU(), nn.Linear(width, 1))
+        self.option = nn.Sequential(nn.Linear(2*width+OPTION, width), nn.ReLU(), nn.Linear(width, width), nn.ReLU(), nn.Linear(width, 1))
 
     def remember(self, x, group, h):
         """x (episodes*n, inputs). group numbers are distinct across episodes."""
@@ -56,7 +64,7 @@ class Net(nn.Module):
         return self.day(z, h) if self.recurrent else self.day(z)
 
     def upper(self, h, scale):
-        """h (items, n, width), scale (items, 3): share spent, share left after it, days left."""
+        """h (items, n, width), scale (items, OPTION): option_row."""
         return self.option(torch.cat([h.mean(1), h.amax(1), scale], 1))[:, 0]
 
     def lower(self, h, dyn, edges):
@@ -96,12 +104,11 @@ class WS:
         ids = {id(q) for q in upper}
         self.opt = torch.optim.Adam([dict(params=[q for q in self.net.parameters() if id(q) not in ids], lr=5e-4),
                                      dict(params=upper, lr=1e-3)])
-        self.memory, self.steps = deque(maxlen=300), 0
+        self.memory, self.steps = deque(maxlen=20000//self.cfg.days), 0      # 20000 days, as in the source
         self.eps, self.scale = [.9, .9], None
 
     def scales(self, options, cash, days):
-        k = self.cfg.budget
-        return torch.tensor([[b/k, (cash-b)/k, days/self.cfg.days] for b in options], dtype=torch.float32)
+        return torch.tensor([option_row(b, cash, days, self.cfg) for b in options], dtype=torch.float32)
 
     @torch.no_grad()
     def play(self, seed, stage="test", keep=False):
@@ -113,7 +120,7 @@ class WS:
             most = int(cash+1e-9)
             if days == 1 and p.spend_all:
                 b = most
-            elif stage == "sleep":
+            elif stage in ("sleep", "average"):
                 b = pace("average", self.cfg, p.env.day, cash)
             elif stage == "wake" and self.rng.random() < self.eps[0]:
                 b = int(self.rng.integers(most+1))
@@ -126,7 +133,7 @@ class WS:
                 if not ok.any():
                     break
                 dyn = p.partial(picks, left)
-                if stage != "test" and self.rng.random() < self.eps[1]:
+                if stage in ("sleep", "wake") and self.rng.random() < self.eps[1]:
                     v = int(self.rng.choice(np.flatnonzero(ok)))
                 else:
                     q = self.net.lower(h[None], torch.from_numpy(dyn)[None], out.edges)[0].numpy()
@@ -139,7 +146,7 @@ class WS:
             total += reward
             if keep:
                 out.x.append(torch.from_numpy(x))
-                out.scale.append([b/self.cfg.budget, (cash-b)/self.cfg.budget, days/self.cfg.days])
+                out.scale.append(option_row(b, cash, days, self.cfg))
                 out.rewards.append(reward)
                 # The part no element earned goes to the last element of the day.
                 rest = reward-float(np.sum(parts))
@@ -174,7 +181,7 @@ class WS:
             for t in reversed(range(days)):
                 gain[i, t] = after = e.rewards[t]+GAMMA*after
         scale = torch.tensor(np.array([e.scale for e in pick]), dtype=torch.float32)
-        upper = self.net.upper(h.reshape(episodes*days, n, -1), scale.reshape(-1, 3))
+        upper = self.net.upper(h.reshape(episodes*days, n, -1), scale.reshape(-1, OPTION))
         loss = (upper-torch.tensor(gain/self.scale, dtype=torch.float32).reshape(-1)).square().mean()
         every = [(i, j) for i, e in enumerate(pick) for j in range(len(e.rows))]
         if every:
@@ -206,7 +213,7 @@ class WS:
             self.target.load_state_dict(self.net.state_dict())
 
 
-def train(task, recurrent, seed, episodes=1000, checks=5, trials=40, log=None):
+def train(task, recurrent, seed, episodes=1000, checks=5, trials=40, updates=6, log=None):
     """Half sleep, half wake. Checkpoints of the wake stage are compared on `trials` more training instances."""
     agent, ids = WS(task, recurrent, seed), seeds(seed, "train", episodes+trials)
     best, state, trace = -np.inf, None, []
@@ -214,7 +221,7 @@ def train(task, recurrent, seed, episodes=1000, checks=5, trials=40, log=None):
         stage = "sleep" if i < episodes//2 else "wake"
         agent.add(agent.play(s, stage, keep=True)[2])
         if i >= 8:
-            for _ in range(2):
+            for _ in range(updates):
                 agent.learn()
             agent.eps[1] = max(.1, agent.eps[1]*.99)
             if stage == "wake":
@@ -244,7 +251,7 @@ def run_seed(job):
     prepare(folder, meta)
     path = folder/f"{meta['method']}.pt"
     if not path.exists():
-        agent, trace = train(meta["task"], meta["method"] == "recurrent", seed, meta["episodes"])
+        agent, trace = train(meta["task"], meta["method"] == "recurrent", seed, meta["episodes"], updates=meta["updates"])
         torch.save(agent.net.state_dict(), path)
         (folder/"fit.json").write_text(json.dumps(trace), encoding="utf8")
     if not (folder/"test.csv").exists():
@@ -252,8 +259,9 @@ def run_seed(job):
         agent.net.load_state_dict(torch.load(path, weights_only=True))
         rows = []
         for i, s in enumerate(seeds(meta["test_seed"], meta["split"], meta["tests"])):
-            total, spent, _ = agent.play(s)
-            rows.append(dict(episode=i, method=meta["method"], reward=total, monitors=0, spent=" ".join(f"{b:g}" for b in spent)))
+            for name, stage in ((meta["method"], "test"), (meta["method"]+"-average", "average")):
+                total, spent, _ = agent.play(s, stage)
+                rows.append(dict(episode=i, method=name, reward=total, monitors=0, spent=" ".join(f"{b:g}" for b in spent)))
         write(folder/"test.csv", rows)
     return folder
 
@@ -264,13 +272,14 @@ def main(argv=None):
     p.add_argument("--methods", nargs="+", choices=("ws", "recurrent"), default=["ws", "recurrent"])
     p.add_argument("--seeds", type=int, nargs="+", default=[101, 102, 103, 104, 105])
     p.add_argument("--episodes", type=int, default=1000)
+    p.add_argument("--updates", type=int, default=6, help="gradient steps after every episode")
     p.add_argument("--tests", type=int, default=200)
     p.add_argument("--test-seed", type=int, default=20261226)
     p.add_argument("--split", choices=("test", "dev"), default="test")
     p.add_argument("--workers", type=int, default=4)
     p.add_argument("--out", type=Path, default=Path("results/ws_option"))
     a = p.parse_args(argv)
-    jobs = [(dict(task=t, method=m, episodes=a.episodes, tests=a.tests, test_seed=a.test_seed, split=a.split), s,
+    jobs = [(dict(task=t, method=m, episodes=a.episodes, updates=a.updates, tests=a.tests, test_seed=a.test_seed, split=a.split), s,
              str(a.out/t/m/f"s{s}")) for t in a.tasks for m in a.methods for s in a.seeds]
     with ProcessPoolExecutor(a.workers) as pool:
         for f in [pool.submit(run_seed, j) for j in jobs]:

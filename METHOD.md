@@ -34,6 +34,27 @@ Phương pháp cho bài toán trong `FORMULATION.md`. Ký hiệu giữ nguyên t
 **Trạng thái:** đã thử trên AIM (ván dev) bản RL học `G` hơn heuristic có sẵn nhưng **chưa hơn** lịch chia tiền cố định. Bản chính là bản RL. Xem mục 8 và 9.
 Mục 3.2, 3.4 và 6 mô tả bản Q-learning đầu tiên, đã bị thay vì thua rõ.
 
+## 0b. Cùng method trên RPP, phân phối hàng, điều trị (`worlds.py`, `dream.py`)
+
+Actor, critic, PPO, cách train giữ nguyên. Mỗi bài chỉ thay world model, đặc trưng và bộ giải mã.
+Mức chi được chọn theo bội số của nhịp chia đều, vì ba bài này trả thưởng mỗi ngày; AIM chọn theo phần tiền còn lại.
+World model biết **cấu trúc** của bài (biến ẩn nào sinh ra số liệu nào), không biết các con số. Nó học bằng cực đại hợp lý.
+Env RPP luật ẩn (`rpp.py`) viết theo bảng ở `FORMULATION.md`; các con số của họ luật là giả định thiết kế.
+
+**Baseline học:** `ws_option.py` có WS-Option và Recurrent WS-Option (thêm GRU theo từng đối tượng và nhóm). Khác bản gốc:
+reward trong ngày được chia theo kết quả công khai, vì bản gốc chia bằng cách mô phỏng env thật; hai bản này không mua báo cáo.
+
+**Kết quả dev** (2 seed, 60 ván; code được viết và kiểm tra trên các ván này). `Chia đều` là world model, không có policy học.
+
+| Bài | Heuristic tốt nhất | Bayes biết họ luật, chia đều | Chia đều | Không mua báo cáo | **Đầy đủ** |
+|---|---:|---:|---:|---:|---:|
+| RPP K=20 | 18,81 | – | 19,14 | 19,41 | **19,41** |
+| RPP K=40 | 27,75 | – | 28,22 | 29,03 | **29,03** |
+| Phân phối K=40 | 129,3 | 143,8 | 142,1 | 148,3 | **162,4** |
+| Phân phối K=80 | 281,8 | 323,1 | 325,0 | 336,2 | **335,6** |
+| Điều trị K=36 | −98,9 | −98,4 | −98,8 | −92,0 | **−92,1** |
+| Điều trị K=72 | −63,9 | −61,1 | −61,1 | −58,4 | **−56,4** |
+
 ## 1. Ý tưởng
 
 Mỗi ngày có ba cách dùng cùng một ngân sách: can thiệp ngay, trả tiền để biết thêm, hoặc giữ lại cho ngày sau.

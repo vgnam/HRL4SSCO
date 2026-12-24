@@ -1,0 +1,8 @@
+{
+ "task": "stock-40",
+ "episodes": 300,
+ "updates": 150,
+ "tests": 60,
+ "test_seed": 7,
+ "split": "dev"
+}
