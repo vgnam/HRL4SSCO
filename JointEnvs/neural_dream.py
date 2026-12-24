@@ -16,7 +16,6 @@ from pathlib import Path
 import numpy as np
 import torch
 from torch import nn
-from torch.nn.functional import one_hot
 
 from .aim import AimRecord
 from .aim_learn import prepare, seeds, write
@@ -151,7 +150,7 @@ def play(task, net, problems, actor=None, mode="sample", store=None, gen=None, d
     mode: sample, greedy, no-buy (greedy, no reports), even (greedy elements, even pace, no reports),
     rule (the public rule at the even pace)."""
     cfg, B, n = problems[0].cfg, len(problems), problems[0].cfg.n
-    b = Batch([(p.group, p.edges, []) for p in problems], cfg.groups)
+    b = Batch([(n, p.edges, []) for p in problems])
     world = world or net
     other, total, bought = world.begin(b), np.zeros(B), np.zeros(B, int)
     state = net.begin(b)
@@ -164,7 +163,7 @@ def play(task, net, problems, actor=None, mode="sample", store=None, gen=None, d
     for t in range(cfg.days):
         x = [features(p) for p in problems]
         xs = torch.from_numpy(np.concatenate(x))
-        s = torch.cat([(xs-net.mean)/net.sd, state[0], state[1][b.group]], 1).reshape(B, n, -1)
+        s = torch.cat([(xs-net.mean)/net.sd, net.recall(b, xs, state)[2]], 1).reshape(B, n, -1)
         glob = torch.tensor([[(cfg.days-t)/cfg.days, 1/(cfg.days-t), float(p.env.remaining)/cfg.budget] for p in problems])
         cash, c = np.array([float(p.env.remaining) for p in problems]), np.full(B, 3)
         free = np.array([not (t == cfg.days-1 and p.spend_all) and m >= cfg.min_cost for p, m in zip(problems, cash)])
@@ -231,16 +230,10 @@ def play(task, net, problems, actor=None, mode="sample", store=None, gen=None, d
                         monitors[i].append(v)
                         room -= cfg.price
         amount = np.array([np.bincount(np.asarray(a, int), minlength=n) for a in picks], np.float32)
-        e = net.see(b, xs, torch.from_numpy(amount.ravel()))
+        done_today = torch.from_numpy(amount.ravel())
         if any(hasattr(p.env, "fate") for p in problems):
-            f = e if world is net else world.see(b, xs, torch.from_numpy(amount.ravel()))
-            prior = world.split(world.prior(torch.cat([b.pool(f), other[1]], 1))).exp()
-            z = one_hot(torch.multinomial(prior.reshape(-1, world.options), 1, generator=gen).reshape(-1, world.draws), world.options).float().flatten(1)
             told = torch.from_numpy(np.concatenate([p.env.telling(a) for p, a in zip(problems, amount)]))
-            one = world.logits(b, f, other, z, torch.full((b.n,), -1))[0]
-            y0 = torch.multinomial(one.softmax(1), 1, generator=gen)[:, 0]
-            two = world.logits(b, f, other, z, torch.where(told, y0, -1))[1]
-            y1 = torch.multinomial(two.softmax(1), 1, generator=gen)[:, 0]
+            y0, y1 = world.imagine(b, xs, done_today, other, told, gen)
             jitter = torch.rand(b.n, generator=gen).double().numpy()
             for i, p in enumerate(problems):
                 part = slice(i*n, (i+1)*n)
@@ -264,12 +257,12 @@ def play(task, net, problems, actor=None, mode="sample", store=None, gen=None, d
             store.size += c.tolist()
             store.free += free.tolist()
         y = torch.from_numpy(np.concatenate(ys))
-        state = net.advance(b, state, net.told(e, y))
+        state = net.learn(b, xs, done_today, state, y)
         if world is net:
             other = state
         elif any(hasattr(p.env, "fate") for p in problems):
-            other = world.advance(b, other, world.told(f, y))
-    return dict(total=total, bought=bought, spent=spent, data=[(p.group, p.edges, d) for p, d in zip(problems, days)])
+            other = world.learn(b, xs, done_today, other, y)
+    return dict(total=total, bought=bought, spent=spent, data=[(n, p.edges, d) for p, d in zip(problems, days)])
 
 
 class Learner:
@@ -381,7 +374,7 @@ def train(task, seed, episodes=300, updates=240, steps=800, worlds=8, copies=4, 
         warm, crew = [c.state_dict() for c in crew] if refit < 1 else [], []
         for m in range(members):
             order = np.random.default_rng([seed, 61, part, m]).permutation(len(data))
-            crew.append(fit(task, [data[i] for i in order], cfg.groups, seed+1000*m, batch=batch, lr=lr,
+            crew.append(fit(task, [data[i] for i in order], seed+1000*m, batch=batch, lr=lr,
                             steps=int(steps*refit) if warm else steps, old=warm[m] if warm else None,
                             log=lambda *a: log("model", part, m, *a)).requires_grad_(False))
         net = crew[0]

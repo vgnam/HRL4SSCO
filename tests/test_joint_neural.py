@@ -50,20 +50,14 @@ class NeuralTests(unittest.TestCase):
             self.assertEqual(q.shape, (5, k))
             self.assertTrue(torch.allclose(q.sum(1), torch.ones(5)))
 
-    def test_group_names_do_not_matter(self):
-        torch.manual_seed(0)
+    def test_labels_are_never_read(self):
+        """Another labelling of the same instance changes neither the input nor the data kept for the model."""
         for task in ONE:
-            (g, e, days), G = self.data[task][0], TASKS[task].groups
-            net = Neural(days[0].x.shape[1], SIGNALS[kind(task)]).eval()
-            out = []
-            for names in (g, G-1-g):
-                b = Batch([(names, e, days)], G)
-                state = net.begin(b)
-                for x, a, y in zip(b.x[:3], b.amount, b.y):
-                    state = net.advance(b, state, net.told(net.see(b, x, a), y))
-                out.append(state)
-            torch.testing.assert_close(out[0][0], out[1][0], atol=1e-4, rtol=1e-3)
-            torch.testing.assert_close(out[0][1], out[1][1].flip(0), atol=1e-4, rtol=1e-3)
+            p = start(task, 4)
+            x = features(p)
+            p.group = np.roll(p.group, 7)
+            np.testing.assert_array_equal(x, features(p))
+            self.assertEqual(self.data[task][0][0], TASKS[task].n)
 
     def test_episodes_in_a_batch_do_not_mix(self):
         torch.manual_seed(0)
@@ -72,18 +66,18 @@ class NeuralTests(unittest.TestCase):
         net = Neural(a[2][0].x.shape[1], SIGNALS[kind(task)]).eval()
 
         def end(eps):
-            b = Batch(eps, 4)
+            b = Batch(eps)
             state = net.begin(b)
             for x, m, y in zip(b.x, b.amount, b.y):
-                state = net.advance(b, state, net.told(net.see(b, x, m), y))
-            return state[0][:40]
+                state = net.learn(b, x, m, state, y)
+            return state[:40]
         torch.testing.assert_close(end([a]), end([a, c]), atol=1e-4, rtol=1e-3)
 
     def test_memory_pays_on_a_problem_with_hidden_laws(self):
         task, test = "treatment-72", None
         data = episodes(task, 60)
-        test = Batch(episodes(task, 10, 500), 4)
-        full, blind = (fit(task, data, 4, 0, steps=250, remember=r).evidence(test, 16) for r in (True, False))
+        test = Batch(episodes(task, 10, 500))
+        full, blind = (fit(task, data, 0, steps=250, remember=r).evidence(test, 16) for r in (True, False))
         self.assertGreater(full, blind)
 
 
