@@ -3,7 +3,7 @@
 Phương pháp cho bài toán trong `FORMULATION.md`. Ký hiệu giữ nguyên theo file đó.
 `K` luôn là tổng ngân sách của bài toán, cùng với `n` và `T`. Phần "giữ tiền" của phương pháp ký hiệu là `G`.
 
-**Trạng thái:** đã thử trên AIM (ván dev) và `G` học được **chưa thắng** lịch chia tiền cố định, nên bản chính trên AIM vẫn dùng lịch cố định. Xem mục 9.
+**Trạng thái:** đã thử trên AIM (ván dev) bản RL học `G` hơn heuristic có sẵn nhưng **chưa hơn** lịch chia tiền cố định. Bản chính là bản RL. Xem mục 8 và 9.
 Mục 3.2, 3.4 và 6 mô tả bản Q-learning đầu tiên, đã bị thay vì thua rõ.
 
 ## 1. Ý tưởng
@@ -205,7 +205,10 @@ Nếu `G` học không ổn định, world model là phương án dự phòng: h
 
 **Tiêu chí đặt trước:**
 
-- Bản một hàm Q chỉ thay lịch cố định nếu tốt hơn trên instance mới, trung bình 6 cấu hình AIM, với khoảng tin cậy 95% không chứa 0. Nếu không, giữ lịch cố định và báo kết quả âm.
+- **Tiêu chí chính (người dùng đổi ngày 24/12/2026, sau khi xem kết quả dev, trước khi chạy test):** bản RL phải hơn các heuristic có sẵn của từng env, với khoảng tin cậy 95% không chứa 0.
+  Trên AIM là 6 heuristic trong `IM/Agent.py`: `normal`, `average`, `static` ghép với `score`, `degree`. `normal-score` là đối thủ mạnh nhất đã biết (dồn hết ngày đầu).
+- Lịch cố định là đối chứng tự thiết kế sau khi đã biết đặc tính env, không phải baseline phải thắng. Vẫn báo số của nó.
+  Tiêu chí cũ đòi bản RL phải hơn lịch cố định; theo tiêu chí đó thì bản RL trượt ở dev (mục 9).
 - Trên AIM, tỷ lệ mua phải gần 0 khi báo cáo không đáng tiền. Trên env điều trị giá 0,1, bản có mua phải hơn bản không mua.
 - Không chỉnh env sau khi xem kết quả của phương pháp.
 
@@ -215,7 +218,7 @@ Nếu `G` học không ổn định, world model là phương án dự phòng: h
 |---|---|---|
 | Nền heuristic + học theo từng đối tượng | Có. Nhãn hiện dùng một giá `c` cho mỗi lần can thiệp sau, chưa phải `F` thụ động | Có, nhãn 5 ngày cộng giá `c` |
 | `D` bằng tổng `d(v)` | Có | Có |
-| `G` học được | Có, ở `JointEnvs/aim_reserve.py`, nhưng thua lịch cố định. Bản chính dùng lịch cố định chọn từ các lịch thử ngẫu nhiên | **Chưa.** Đang giả định chi đều |
+| `G` học được | Có, ở `JointEnvs/aim_reserve.py`. Đây là bản chính. Lịch cố định trong `aim_learn.py` là đối chứng | **Chưa.** Đang giả định chi đều |
 | Hai bộ mạng, hiệu chỉnh | Bản sửa dùng hai mạng lấy trung bình, và chỉnh `G` theo điểm thật | **Chưa** |
 
 **Kết quả thử `G` trên AIM.** Ván dev, cấu hình B, C, E, 2 seed train, 60 ván mỗi cấu hình, 1000 ván train mỗi bản.
@@ -229,7 +232,7 @@ Số node kích hoạt trung bình. Hai bản `G` được chỉnh trên chính 
 | `G` học từ kết quả thật | 266,5 | −10,2 [−19,1; −1,3] |
 | Mạng chọn người của bản sửa, chạy theo lịch cố định | 269,2 | −7,5 [−12,4; −2,9] |
 
-- Theo tiêu chí ở mục 8, giữ lịch cố định. Chưa chạy `G` trên 6 cấu hình vì đã thua ở dev.
+- `G` học từ kết quả thật hơn heuristic `normal-score` nhưng kém lịch cố định. Đây là bản RL chính, sẽ chạy test chính thức theo tiêu chí mới ở mục 8.
 - Phần lớn khoảng cách còn lại đến từ mạng chọn người `F` thụ động, không phải từ cách chia tiền.
 - Cho mỗi ván một cách chia riêng chưa thấy có lợi so với một lịch chung.
 - Cả hai bản đều gần như không mua báo cáo.

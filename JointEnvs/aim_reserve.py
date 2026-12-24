@@ -12,6 +12,9 @@ G has no max in its labels. Its first version was a fitted Q-iteration (commit e
 over noisy scores accumulated from day to day, so waiting looked free, and it was dropped.
 All data are single real trajectories. Hidden laws and states are never read.
 
+Baselines that ship with IM/Agent.py: a budget rule (normal, average, static) with a node rule
+(score, degree). `normal` spends everything on day one. They never see the group response.
+
 `fixed` rows come from aim_learn.py: a schedule picked from a menu after training.
 
 Test conditions of the same trained networks
@@ -434,6 +437,30 @@ def rollout(cfg, seed, policy, condition="reserve", env=None, schedule=None):
     return float(final.sum()), sum(len(p.pair.monitors) for p in steps), [len(p.pair.nodes) for p in steps]
 
 
+def rule_size(rule, cfg, day, cash):
+    """Seeds of the day under the budget rules of IM/Agent.py."""
+    left, total = cfg.days-day, int(cfg.budget)
+    if rule == "normal":
+        return cash if day == 0 else 0
+    if left == 1:
+        return cash
+    if rule == "average":
+        return min(cash, max(total//cfg.days, 1))
+    return min(cash, total//(cfg.days//5)) if day % 5 == 0 else 0
+
+
+def baseline(cfg, seed, rule, node, env=None):
+    def act(s, t):
+        size = min(rule_size(rule, cfg, t, int(s.cash)), int((~s.active).sum()))
+        weight = s.planner.degree if node == "degree" else None
+        return Pair(tuple(s.planner.ranked(s.active, size, weight).tolist()))
+    steps, final, _ = run(cfg, seed, act, env=env)
+    return float(final.sum()), 0, [len(p.pair.nodes) for p in steps]
+
+
+BASELINES = [(r, n) for r in ("normal", "average", "static") for n in ("score", "degree")]
+
+
 def save(path, p):
     torch.save(dict(f=[f.state_dict() for f in p.f], g=[g.state_dict() for g in p.g], info=p.info.state_dict(),
                     fix=p.fix.tolist(), informed=p.informed), path)
@@ -466,12 +493,13 @@ def run_seed(job):
     if not (folder/"test.csv").exists():
         fixed, policy, rows = base.load(folder/"fixed.pt"), load(folder/"reserve.pt"), []
         for i, s in enumerate(seeds(meta["test_seed"], meta["split"], meta["tests"])):
-            found = [("heuristic", base.rollout(cfg, s, base.Policy()))]
+            found = [(f"{r}-{n}", baseline(cfg, s, r, n)) for r, n in BASELINES]
             found += [(f"fixed {c}", base.rollout(cfg, s, fixed, c)) for c in ("joint", "no-buy")]
+            main = rollout(cfg, s, policy)
             for c in CONDITIONS:
                 # Without a purchase these two repeat the main row.
-                if c in ("no-buy", "masked") and not found[3][1][1]:
-                    found.append((c, found[3][1]))
+                if c == "reserve" or c in ("no-buy", "masked") and not main[1]:
+                    found.append((c, main))
                 else:
                     found.append((c, rollout(cfg, s, policy, c, schedule=fixed.schedule)))
             rows += [dict(episode=i, method=m, reward=r, monitors=k, spent=" ".join(map(str, d)))
@@ -480,7 +508,7 @@ def run_seed(job):
     return folder
 
 
-def report(out, cells, against="fixed no-buy", draws=5000):
+def report(out, cells, against="normal-score", draws=5000):
     """Paired differences. Instances and training seeds are resampled together."""
     table, rows, rng = {}, [], np.random.default_rng(0)
     for c in cells:

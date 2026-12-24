@@ -6,9 +6,9 @@ import numpy as np
 import torch
 
 from JointEnvs.aim import AimEnv
-from JointEnvs.aim_check import Planner
+from JointEnvs.aim_check import Planner, play
 from JointEnvs.aim_learn import MENU, Pair, State, make
-from JointEnvs.aim_reserve import (CONDITIONS, Data, Policy, Reserve, decide, fit_g, random_plan, rollout, run,
+from JointEnvs.aim_reserve import (BASELINES, CONDITIONS, Data, Policy, Reserve, decide, fit_g, baseline, random_plan, rollout, run,
                                    sizes, train)
 
 
@@ -46,6 +46,14 @@ class ReserveTests(unittest.TestCase):
                     self.assertEqual(spent[0], 12)
                 if c not in ("reserve", "masked"):
                     self.assertEqual(bought, 0)
+
+    def test_baselines_spend_as_in_the_original_agent(self):
+        cfg = replace(self.cfg, days=20, budget=50)
+        for (rule, node), want in zip(BASELINES[::2], ([50]+[0]*19, [2]*19+[12],
+                                                       [12, 0, 0, 0, 0]*3+[12, 0, 0, 0, 2])):
+            self.assertEqual(baseline(cfg, 1, rule, node)[2], want)
+        for seed in range(3):
+            self.assertEqual(baseline(self.cfg, seed, "normal", "score")[0], play(self.cfg, seed, "h-now")[0])
 
     def test_reserve_is_zero_without_cash_and_never_decreases(self):
         g = Reserve()
