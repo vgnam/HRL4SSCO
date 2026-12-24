@@ -10,6 +10,7 @@ training real episodes only fit the world model. PPO sees only episodes that the
 """
 import argparse
 from concurrent.futures import ProcessPoolExecutor
+import gc
 import json
 from pathlib import Path
 
@@ -296,7 +297,7 @@ class Learner:
         return out
 
     @staticmethod
-    def pieces(d, limit=2e6):
+    def pieces(d, limit=2e5):
         """The same decisions cut into runs of days, so that large graphs fit in memory. Yields (days, elements, sites, part)."""
         rows = len(d["s"])
         size = d["s"].shape[1]*(rows+len(d["at"]))
@@ -411,6 +412,8 @@ def train(task, seed, episodes=300, updates=240, steps=800, worlds=8, copies=4, 
             play(task, net, [fake(s) for s in pick for _ in range(copies)], agent.actor, "sample", store, gen,
                  world=crew[i % members])
             trace.append(round(agent.update(store, worlds*copies, cfg.price/cfg.budget*10), 2))
+            store = None
+            gc.collect()                     # imagined environments are reference cycles with large graphs
             if (i+1) % 10 == 0:
                 log("actor", part, i+1, float(np.mean(trace[-10:])))
         if save and part < 2:
