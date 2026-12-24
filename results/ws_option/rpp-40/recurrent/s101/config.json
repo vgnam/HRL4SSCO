@@ -1,0 +1,9 @@
+{
+ "task": "rpp-40",
+ "method": "recurrent",
+ "episodes": 1000,
+ "updates": 6,
+ "tests": 200,
+ "test_seed": 20261226,
+ "split": "test"
+}
