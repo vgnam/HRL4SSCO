@@ -1,0 +1,601 @@
+episode,method,reward,monitors,spent
+0,normal-score,201.0,0,
+0,normal-degree,148.0,0,
+0,average-score,39.0,0,
+0,average-degree,51.0,0,
+0,static-score,87.0,0,
+0,static-degree,119.0,0,
+1,normal-score,138.0,0,
+1,normal-degree,170.0,0,
+1,average-score,78.0,0,
+1,average-degree,52.0,0,
+1,static-score,101.0,0,
+1,static-degree,111.0,0,
+2,normal-score,77.0,0,
+2,normal-degree,70.0,0,
+2,average-score,35.0,0,
+2,average-degree,42.0,0,
+2,static-score,41.0,0,
+2,static-degree,56.0,0,
+3,normal-score,55.0,0,
+3,normal-degree,70.0,0,
+3,average-score,31.0,0,
+3,average-degree,31.0,0,
+3,static-score,45.0,0,
+3,static-degree,39.0,0,
+4,normal-score,302.0,0,
+4,normal-degree,306.0,0,
+4,average-score,121.0,0,
+4,average-degree,94.0,0,
+4,static-score,193.0,0,
+4,static-degree,188.0,0,
+5,normal-score,201.0,0,
+5,normal-degree,196.0,0,
+5,average-score,69.0,0,
+5,average-degree,56.0,0,
+5,static-score,100.0,0,
+5,static-degree,107.0,0,
+6,normal-score,99.0,0,
+6,normal-degree,105.0,0,
+6,average-score,35.0,0,
+6,average-degree,44.0,0,
+6,static-score,43.0,0,
+6,static-degree,67.0,0,
+7,normal-score,295.0,0,
+7,normal-degree,297.0,0,
+7,average-score,132.0,0,
+7,average-degree,170.0,0,
+7,static-score,181.0,0,
+7,static-degree,216.0,0,
+8,normal-score,229.0,0,
+8,normal-degree,218.0,0,
+8,average-score,87.0,0,
+8,average-degree,83.0,0,
+8,static-score,156.0,0,
+8,static-degree,110.0,0,
+9,normal-score,68.0,0,
+9,normal-degree,84.0,0,
+9,average-score,30.0,0,
+9,average-degree,36.0,0,
+9,static-score,39.0,0,
+9,static-degree,55.0,0,
+10,normal-score,369.0,0,
+10,normal-degree,383.0,0,
+10,average-score,98.0,0,
+10,average-degree,104.0,0,
+10,static-score,136.0,0,
+10,static-degree,200.0,0,
+11,normal-score,53.0,0,
+11,normal-degree,57.0,0,
+11,average-score,25.0,0,
+11,average-degree,26.0,0,
+11,static-score,25.0,0,
+11,static-degree,26.0,0,
+12,normal-score,140.0,0,
+12,normal-degree,163.0,0,
+12,average-score,40.0,0,
+12,average-degree,39.0,0,
+12,static-score,65.0,0,
+12,static-degree,55.0,0,
+13,normal-score,211.0,0,
+13,normal-degree,229.0,0,
+13,average-score,78.0,0,
+13,average-degree,69.0,0,
+13,static-score,131.0,0,
+13,static-degree,125.0,0,
+14,normal-score,246.0,0,
+14,normal-degree,239.0,0,
+14,average-score,113.0,0,
+14,average-degree,105.0,0,
+14,static-score,142.0,0,
+14,static-degree,145.0,0,
+15,normal-score,190.0,0,
+15,normal-degree,199.0,0,
+15,average-score,37.0,0,
+15,average-degree,38.0,0,
+15,static-score,52.0,0,
+15,static-degree,75.0,0,
+16,normal-score,43.0,0,
+16,normal-degree,68.0,0,
+16,average-score,25.0,0,
+16,average-degree,26.0,0,
+16,static-score,25.0,0,
+16,static-degree,31.0,0,
+17,normal-score,500.0,0,
+17,normal-degree,498.0,0,
+17,average-score,259.0,0,
+17,average-degree,205.0,0,
+17,static-score,368.0,0,
+17,static-degree,393.0,0,
+18,normal-score,158.0,0,
+18,normal-degree,103.0,0,
+18,average-score,34.0,0,
+18,average-degree,78.0,0,
+18,static-score,51.0,0,
+18,static-degree,100.0,0,
+19,normal-score,125.0,0,
+19,normal-degree,135.0,0,
+19,average-score,82.0,0,
+19,average-degree,92.0,0,
+19,static-score,119.0,0,
+19,static-degree,100.0,0,
+20,normal-score,127.0,0,
+20,normal-degree,109.0,0,
+20,average-score,46.0,0,
+20,average-degree,62.0,0,
+20,static-score,79.0,0,
+20,static-degree,57.0,0,
+21,normal-score,60.0,0,
+21,normal-degree,70.0,0,
+21,average-score,41.0,0,
+21,average-degree,47.0,0,
+21,static-score,53.0,0,
+21,static-degree,77.0,0,
+22,normal-score,94.0,0,
+22,normal-degree,121.0,0,
+22,average-score,32.0,0,
+22,average-degree,42.0,0,
+22,static-score,38.0,0,
+22,static-degree,61.0,0,
+23,normal-score,439.0,0,
+23,normal-degree,459.0,0,
+23,average-score,130.0,0,
+23,average-degree,265.0,0,
+23,static-score,224.0,0,
+23,static-degree,372.0,0,
+24,normal-score,162.0,0,
+24,normal-degree,98.0,0,
+24,average-score,40.0,0,
+24,average-degree,54.0,0,
+24,static-score,64.0,0,
+24,static-degree,78.0,0,
+25,normal-score,86.0,0,
+25,normal-degree,119.0,0,
+25,average-score,30.0,0,
+25,average-degree,29.0,0,
+25,static-score,34.0,0,
+25,static-degree,36.0,0,
+26,normal-score,73.0,0,
+26,normal-degree,70.0,0,
+26,average-score,28.0,0,
+26,average-degree,28.0,0,
+26,static-score,28.0,0,
+26,static-degree,53.0,0,
+27,normal-score,136.0,0,
+27,normal-degree,125.0,0,
+27,average-score,35.0,0,
+27,average-degree,61.0,0,
+27,static-score,52.0,0,
+27,static-degree,108.0,0,
+28,normal-score,64.0,0,
+28,normal-degree,65.0,0,
+28,average-score,42.0,0,
+28,average-degree,32.0,0,
+28,static-score,44.0,0,
+28,static-degree,53.0,0,
+29,normal-score,150.0,0,
+29,normal-degree,130.0,0,
+29,average-score,64.0,0,
+29,average-degree,70.0,0,
+29,static-score,88.0,0,
+29,static-degree,81.0,0,
+30,normal-score,25.0,0,
+30,normal-degree,41.0,0,
+30,average-score,25.0,0,
+30,average-degree,26.0,0,
+30,static-score,25.0,0,
+30,static-degree,31.0,0,
+31,normal-score,103.0,0,
+31,normal-degree,108.0,0,
+31,average-score,39.0,0,
+31,average-degree,38.0,0,
+31,static-score,49.0,0,
+31,static-degree,60.0,0,
+32,normal-score,27.0,0,
+32,normal-degree,44.0,0,
+32,average-score,28.0,0,
+32,average-degree,27.0,0,
+32,static-score,28.0,0,
+32,static-degree,26.0,0,
+33,normal-score,34.0,0,
+33,normal-degree,51.0,0,
+33,average-score,26.0,0,
+33,average-degree,25.0,0,
+33,static-score,27.0,0,
+33,static-degree,30.0,0,
+34,normal-score,132.0,0,
+34,normal-degree,133.0,0,
+34,average-score,45.0,0,
+34,average-degree,36.0,0,
+34,static-score,52.0,0,
+34,static-degree,86.0,0,
+35,normal-score,297.0,0,
+35,normal-degree,254.0,0,
+35,average-score,91.0,0,
+35,average-degree,43.0,0,
+35,static-score,104.0,0,
+35,static-degree,108.0,0,
+36,normal-score,173.0,0,
+36,normal-degree,188.0,0,
+36,average-score,30.0,0,
+36,average-degree,29.0,0,
+36,static-score,52.0,0,
+36,static-degree,56.0,0,
+37,normal-score,57.0,0,
+37,normal-degree,113.0,0,
+37,average-score,26.0,0,
+37,average-degree,27.0,0,
+37,static-score,26.0,0,
+37,static-degree,55.0,0,
+38,normal-score,482.0,0,
+38,normal-degree,459.0,0,
+38,average-score,91.0,0,
+38,average-degree,203.0,0,
+38,static-score,243.0,0,
+38,static-degree,273.0,0,
+39,normal-score,420.0,0,
+39,normal-degree,444.0,0,
+39,average-score,176.0,0,
+39,average-degree,172.0,0,
+39,static-score,207.0,0,
+39,static-degree,283.0,0,
+40,normal-score,105.0,0,
+40,normal-degree,96.0,0,
+40,average-score,40.0,0,
+40,average-degree,35.0,0,
+40,static-score,60.0,0,
+40,static-degree,53.0,0,
+41,normal-score,212.0,0,
+41,normal-degree,173.0,0,
+41,average-score,75.0,0,
+41,average-degree,59.0,0,
+41,static-score,100.0,0,
+41,static-degree,65.0,0,
+42,normal-score,25.0,0,
+42,normal-degree,64.0,0,
+42,average-score,25.0,0,
+42,average-degree,27.0,0,
+42,static-score,25.0,0,
+42,static-degree,56.0,0,
+43,normal-score,96.0,0,
+43,normal-degree,98.0,0,
+43,average-score,52.0,0,
+43,average-degree,48.0,0,
+43,static-score,60.0,0,
+43,static-degree,61.0,0,
+44,normal-score,100.0,0,
+44,normal-degree,90.0,0,
+44,average-score,48.0,0,
+44,average-degree,29.0,0,
+44,static-score,54.0,0,
+44,static-degree,65.0,0,
+45,normal-score,48.0,0,
+45,normal-degree,58.0,0,
+45,average-score,25.0,0,
+45,average-degree,29.0,0,
+45,static-score,28.0,0,
+45,static-degree,36.0,0,
+46,normal-score,53.0,0,
+46,normal-degree,57.0,0,
+46,average-score,25.0,0,
+46,average-degree,29.0,0,
+46,static-score,34.0,0,
+46,static-degree,31.0,0,
+47,normal-score,346.0,0,
+47,normal-degree,321.0,0,
+47,average-score,141.0,0,
+47,average-degree,148.0,0,
+47,static-score,218.0,0,
+47,static-degree,207.0,0,
+48,normal-score,131.0,0,
+48,normal-degree,110.0,0,
+48,average-score,34.0,0,
+48,average-degree,45.0,0,
+48,static-score,48.0,0,
+48,static-degree,53.0,0,
+49,normal-score,162.0,0,
+49,normal-degree,174.0,0,
+49,average-score,57.0,0,
+49,average-degree,74.0,0,
+49,static-score,90.0,0,
+49,static-degree,124.0,0,
+50,normal-score,53.0,0,
+50,normal-degree,80.0,0,
+50,average-score,49.0,0,
+50,average-degree,49.0,0,
+50,static-score,46.0,0,
+50,static-degree,69.0,0,
+51,normal-score,89.0,0,
+51,normal-degree,78.0,0,
+51,average-score,31.0,0,
+51,average-degree,34.0,0,
+51,static-score,36.0,0,
+51,static-degree,61.0,0,
+52,normal-score,221.0,0,
+52,normal-degree,209.0,0,
+52,average-score,76.0,0,
+52,average-degree,92.0,0,
+52,static-score,125.0,0,
+52,static-degree,136.0,0,
+53,normal-score,82.0,0,
+53,normal-degree,68.0,0,
+53,average-score,28.0,0,
+53,average-degree,44.0,0,
+53,static-score,32.0,0,
+53,static-degree,54.0,0,
+54,normal-score,28.0,0,
+54,normal-degree,42.0,0,
+54,average-score,26.0,0,
+54,average-degree,26.0,0,
+54,static-score,28.0,0,
+54,static-degree,26.0,0,
+55,normal-score,313.0,0,
+55,normal-degree,264.0,0,
+55,average-score,71.0,0,
+55,average-degree,57.0,0,
+55,static-score,112.0,0,
+55,static-degree,131.0,0,
+56,normal-score,87.0,0,
+56,normal-degree,132.0,0,
+56,average-score,39.0,0,
+56,average-degree,50.0,0,
+56,static-score,69.0,0,
+56,static-degree,72.0,0,
+57,normal-score,253.0,0,
+57,normal-degree,189.0,0,
+57,average-score,37.0,0,
+57,average-degree,42.0,0,
+57,static-score,74.0,0,
+57,static-degree,93.0,0,
+58,normal-score,101.0,0,
+58,normal-degree,173.0,0,
+58,average-score,42.0,0,
+58,average-degree,70.0,0,
+58,static-score,56.0,0,
+58,static-degree,88.0,0,
+59,normal-score,482.0,0,
+59,normal-degree,495.0,0,
+59,average-score,205.0,0,
+59,average-degree,196.0,0,
+59,static-score,346.0,0,
+59,static-degree,366.0,0,
+0,neural,151.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+1,neural,111.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+2,neural,91.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+3,neural,111.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+4,neural,302.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+5,neural,185.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+6,neural,96.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+7,neural,289.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+8,neural,200.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+9,neural,96.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+10,neural,384.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+11,neural,79.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+12,neural,200.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+13,neural,227.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+14,neural,200.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+15,neural,178.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+16,neural,60.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+17,neural,497.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+18,neural,259.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+19,neural,151.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+20,neural,89.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+21,neural,70.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+22,neural,119.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+23,neural,457.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+24,neural,132.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+25,neural,113.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+26,neural,60.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+27,neural,148.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+28,neural,48.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+29,neural,215.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+30,neural,50.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+31,neural,105.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+32,neural,39.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+33,neural,53.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+34,neural,132.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+35,neural,212.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+36,neural,172.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+37,neural,117.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+38,neural,442.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+39,neural,435.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+40,neural,114.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+41,neural,150.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+42,neural,69.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+43,neural,109.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+44,neural,107.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+45,neural,44.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+46,neural,70.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+47,neural,332.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+48,neural,106.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+49,neural,165.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+50,neural,81.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+51,neural,91.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+52,neural,201.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+53,neural,58.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+54,neural,41.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+55,neural,312.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+56,neural,102.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+57,neural,231.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+58,neural,123.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+59,neural,494.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0,sample,142.0,0,4 1 1 19 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+1,sample,167.0,0,1 4 20 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+2,sample,81.0,0,4 1 20 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+3,sample,114.0,0,2 23 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+4,sample,337.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+5,sample,196.0,0,25 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+6,sample,55.0,0,1 0 5 19 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+7,sample,254.0,0,1 1 2 21 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+8,sample,189.0,0,2 4 4 15 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+9,sample,112.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+10,sample,317.0,0,1 1 1 22 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+11,sample,52.0,0,2 2 21 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+12,sample,202.0,0,2 23 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+13,sample,239.0,0,2 2 21 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+14,sample,229.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+15,sample,175.0,0,2 23 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+16,sample,31.0,0,1 2 2 1 19 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+17,sample,483.0,0,2 23 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+18,sample,282.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+19,sample,150.0,0,2 23 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+20,sample,89.0,0,2 23 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+21,sample,70.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+22,sample,113.0,0,25 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+23,sample,435.0,0,1 4 20 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+24,sample,127.0,0,1 4 4 16 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+25,sample,63.0,0,4 1 1 2 17 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+26,sample,70.0,0,25 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+27,sample,105.0,0,1 4 20 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+28,sample,70.0,0,2 23 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+29,sample,124.0,0,1 1 4 19 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+30,sample,35.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+31,sample,110.0,0,1 1 23 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+32,sample,40.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+33,sample,53.0,0,4 21 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+34,sample,128.0,0,2 23 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+35,sample,231.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+36,sample,171.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+37,sample,116.0,0,0 1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+38,sample,450.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+39,sample,403.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+40,sample,122.0,0,4 21 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+41,sample,128.0,0,2 23 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+42,sample,32.0,0,1 4 4 1 15 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+43,sample,95.0,0,1 4 2 18 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+44,sample,102.0,0,2 23 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+45,sample,39.0,0,0 1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+46,sample,43.0,0,1 2 4 18 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+47,sample,266.0,0,1 4 2 18 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+48,sample,109.0,0,25 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+49,sample,187.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+50,sample,91.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+51,sample,107.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+52,sample,215.0,0,25 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+53,sample,94.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+54,sample,38.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+55,sample,237.0,0,2 23 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+56,sample,121.0,0,1 1 23 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+57,sample,196.0,0,4 1 20 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+58,sample,104.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+59,sample,479.0,0,25 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0,no-buy,151.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+1,no-buy,111.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+2,no-buy,91.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+3,no-buy,111.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+4,no-buy,302.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+5,no-buy,185.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+6,no-buy,96.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+7,no-buy,289.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+8,no-buy,200.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+9,no-buy,96.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+10,no-buy,384.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+11,no-buy,79.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+12,no-buy,200.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+13,no-buy,227.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+14,no-buy,200.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+15,no-buy,178.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+16,no-buy,60.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+17,no-buy,497.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+18,no-buy,259.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+19,no-buy,151.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+20,no-buy,89.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+21,no-buy,70.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+22,no-buy,119.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+23,no-buy,457.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+24,no-buy,132.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+25,no-buy,113.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+26,no-buy,60.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+27,no-buy,148.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+28,no-buy,48.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+29,no-buy,215.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+30,no-buy,50.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+31,no-buy,105.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+32,no-buy,39.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+33,no-buy,53.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+34,no-buy,132.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+35,no-buy,212.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+36,no-buy,172.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+37,no-buy,117.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+38,no-buy,442.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+39,no-buy,435.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+40,no-buy,114.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+41,no-buy,150.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+42,no-buy,69.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+43,no-buy,109.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+44,no-buy,107.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+45,no-buy,44.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+46,no-buy,70.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+47,no-buy,332.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+48,no-buy,106.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+49,no-buy,165.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+50,no-buy,81.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+51,no-buy,91.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+52,no-buy,201.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+53,no-buy,58.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+54,no-buy,41.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+55,no-buy,312.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+56,no-buy,102.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+57,no-buy,231.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+58,no-buy,123.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+59,no-buy,494.0,0,1 24 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+0,even,84.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+1,even,80.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+2,even,31.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+3,even,38.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+4,even,126.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+5,even,113.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+6,even,58.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+7,even,153.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+8,even,105.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+9,even,45.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+10,even,116.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+11,even,28.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+12,even,51.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+13,even,114.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+14,even,134.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+15,even,57.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+16,even,28.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+17,even,212.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+18,even,92.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+19,even,103.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+20,even,56.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+21,even,53.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+22,even,49.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+23,even,172.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+24,even,56.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+25,even,36.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+26,even,34.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+27,even,61.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+28,even,39.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+29,even,58.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+30,even,31.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+31,even,52.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+32,even,26.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+33,even,28.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+34,even,35.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+35,even,90.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+36,even,35.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+37,even,41.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+38,even,238.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+39,even,188.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+40,even,62.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+41,even,73.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+42,even,32.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+43,even,66.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+44,even,68.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+45,even,31.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+46,even,32.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+47,even,144.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+48,even,51.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+49,even,77.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+50,even,61.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+51,even,37.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+52,even,63.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+53,even,43.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+54,even,27.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+55,even,83.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+56,even,58.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+57,even,50.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+58,even,78.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
+59,even,263.0,0,1 1 1 1 1 1 1 1 1 1 2 1 2 1 2 1 2 1 2 1
