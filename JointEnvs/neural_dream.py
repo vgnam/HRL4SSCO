@@ -389,7 +389,8 @@ def train(task, seed, episodes=300, updates=240, steps=800, worlds=8, copies=4, 
         if part == 0:
             data = [record(task, s, explorer(rng)) for s in mine]
         else:
-            data += play(task, net, [start(task, s) for s in mine], agent.actor, "sample", gen=gen, data=True)["data"]
+            for at in range(0, len(mine), 125):
+                data += play(task, net, [start(task, s) for s in mine[at:at+125]], agent.actor, "sample", gen=gen, data=True)["data"]
         warm, crew = [c.state_dict() for c in crew] if refit < 1 else [], []
         for m in range(members):
             order = np.random.default_rng([seed, 61, part, m]).permutation(len(data))

@@ -269,7 +269,7 @@ def fit(task, data, seed, steps=1500, batch=8, lr=2e-3, remember=True, held=.1, 
     """Adam with cosine decay. The snapshot with the best one-day-ahead loss on held-out training episodes is kept.
     `old`: weights to go on from, instead of a new network."""
     torch.manual_seed(seed)
-    rng, cut = np.random.default_rng([seed, 50]), max(4, int(len(data)*held))
+    rng, cut = np.random.default_rng([seed, 50]), min(100, max(4, int(len(data)*held)))
     train, check = data[cut:], Batch(data[:cut])
     x = np.concatenate([d.x for e in train[:100] for d in e[2]])
     net = Neural(x.shape[1], SIGNALS[kind(task)], remember=remember)
