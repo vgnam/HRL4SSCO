@@ -134,6 +134,19 @@ Nhãn vô dụng không làm mạng tệ hơn không nhãn, tức mạng tự h�
 rồi đọc lại điều các ngăn và các đối tượng nối với nó biết. Số ngăn là cỡ của mạng, không phải số nhóm thật.
 Các bảng phía trên của mục này là của bản cũ, có dùng nhãn nhóm.
 
+**Điểm của bản không nhãn** (dev, 2 seed, 60 ván, 1000 ván thật; world model và actor thay phiên 8 vòng; chưa phải kết quả chính thức).
+Trong ngoặc vuông là chênh so với heuristic tốt nhất, khoảng 95%, lấy mẫu lại cả seed lẫn ván. "Chọn điểm cao nhất" và "bốc theo xác suất" là hai cách chơi cùng một actor.
+
+| Bài | Heuristic | Chọn điểm cao nhất | Bốc theo xác suất |
+|---|---:|---:|---:|
+| Phân phối K=40 | 129,3 | 149,2 (+19,9 [14,3; 25,4]) | 151,3 (+22,1 [16,3; 27,8]) |
+| Điều trị K=72 | −63,9 | −61,7 (+2,2 [−0,1; 4,4]) | −62,7 (+1,3 [−1,6; 3,8]) |
+| RPP K=20 | 18,81 | 18,88 (+0,06 [−0,11; 0,25]) | 18,89 (+0,08 [−0,07; 0,23]) |
+| AIM B | 165,2 | 156,5 (−8,6 [−14,2; −3,0]) | 164,5 (−0,6 [−8,2; 6,3]) |
+
+Chỉ phân phối thắng rõ. AIM B: seed 1 tiêu hết ngân sách ngay ngày đầu; chia 8 vòng không hơn 3 vòng (166,3 và 169,0 theo hai cách chơi).
+Báo cáo gần như không được mua: khi chọn điểm cao nhất, chỉ 1 trong 8 lượt train có mua (phân phối, seed 1, 1,8 báo cáo mỗi ván).
+
 ## 0d. WS-Option và Recurrent WS-Option trên bốn bài
 
 3 seed, cùng 200 ván test chính thức. Trung bình (chênh lệch so với heuristic chia đều, khoảng tin cậy 95%):
