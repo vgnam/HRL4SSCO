@@ -144,7 +144,7 @@ Trong ngoặc vuông là chênh so với heuristic tốt nhất, khoảng 95%, l
 | RPP K=20 | 18,81 | 18,88 (+0,06 [−0,11; 0,25]) | 18,89 (+0,08 [−0,07; 0,23]) |
 | AIM B | 165,2 | 156,5 (−8,6 [−14,2; −3,0]) | 164,5 (−0,6 [−8,2; 6,3]) |
 
-Chỉ phân phối thắng rõ. AIM B: seed 1 tiêu hết ngân sách ngay ngày đầu; chia 8 vòng không hơn 3 vòng (166,3 và 169,0 theo hai cách chơi).
+Chỉ phân phối thắng rõ. AIM B: cả hai seed tiêu hết ngân sách ngay ngày đầu; chia 8 vòng không hơn 3 vòng (166,3 và 169,0 theo hai cách chơi).
 Báo cáo gần như không được mua: khi chọn điểm cao nhất, chỉ 1 trong 8 lượt train có mua (phân phối, seed 1, 1,8 báo cáo mỗi ván).
 
 ## 0d. WS-Option và Recurrent WS-Option trên bốn bài
