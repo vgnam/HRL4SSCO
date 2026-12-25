@@ -106,7 +106,7 @@ class Batch:
         self.edges = torch.from_numpy(np.concatenate([e+i*n for i, (_, e, _) in enumerate(episodes)], 1).astype(np.int64))
         self.degree = torch.zeros(self.n).index_add(0, self.edges[1], torch.ones(self.edges.shape[1])).clamp(min=1)[:, None]
         pile = lambda f: [torch.from_numpy(np.concatenate([f(e[2][t]) for e in episodes])) for t in range(len(episodes[0][2]))]
-        self.x, self.amount, self.y = pile(lambda d: d.x), pile(lambda d: d.amount), pile(lambda d: d.y)
+        self.x, self.amount, self.y = pile(lambda d: d.x), pile(lambda d: d.amount.astype(np.float32)), pile(lambda d: d.y.astype(np.int64))
 
     def near(self, v):
         return v.new_zeros(v.shape).index_add(0, self.edges[1], v[self.edges[0]])

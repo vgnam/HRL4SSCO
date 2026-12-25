@@ -12,6 +12,7 @@ import argparse
 from concurrent.futures import ProcessPoolExecutor
 import gc
 import json
+import pickle
 from pathlib import Path
 
 import numpy as np
@@ -367,6 +368,28 @@ class Learner:
         return float(reward.sum(0).mean())
 
 
+def compact(episode):
+    """The same episode in small integers: thousands of them stay in memory."""
+    n, edges, days = episode
+    return n, edges.astype(np.int16), [Day(d.x, d.amount.astype(np.int16), d.y.astype(np.int8)) for d in days]
+
+
+def keep(file, episodes):
+    """One pickle per episode, so that writing needs no second copy of all of them."""
+    with open(f"{file}.new", "wb") as f:
+        for e in episodes:
+            pickle.dump(e, f, protocol=5)
+    Path(f"{file}.new").replace(file)
+
+
+def kept(file):
+    out = []
+    with open(file, "rb") as f:
+        while f.peek(1):
+            out.append(pickle.load(f))
+    return out
+
+
 def train(task, seed, episodes=300, updates=240, steps=800, worlds=8, copies=4, members=1, batch=8, lr=2e-3, refit=1., rounds=3, log=lambda *a: None, save=None):
     """`rounds` equal shares of the real episodes: the first at random, each later one by the actor in training.
     After each share the model is fitted again and the actor goes on inside it, so that real episodes
@@ -381,16 +404,18 @@ def train(task, seed, episodes=300, updates=240, steps=800, worlds=8, copies=4, 
     fake = lambda s: Kind(cfg, ghost(task, Kind.Env(cfg, s)))
     data, trace, agent, crew, first = [], [], None, [], 0
     if save and Path(save).exists():
-        first, data, trace, agent, crew, rng, gen_state = torch.load(save, weights_only=False)
+        first, trace, agent, crew, rng, gen_state = torch.load(save, weights_only=False)
+        data = [e for part in range(first) for e in kept(f"{save}.data{part}")]
         gen.set_state(gen_state)
         net = crew[0]
     for part in range(first, rounds):
         mine = ids[part*episodes//rounds:(part+1)*episodes//rounds]
         if part == 0:
-            data = [record(task, s, explorer(rng)) for s in mine]
+            data = [compact(record(task, s, explorer(rng))) for s in mine]
         else:
             for at in range(0, len(mine), 125):
-                data += play(task, net, [start(task, s) for s in mine[at:at+125]], agent.actor, "sample", gen=gen, data=True)["data"]
+                data += map(compact, play(task, net, [start(task, s) for s in mine[at:at+125]], agent.actor, "sample", gen=gen, data=True)["data"])
+                gc.collect()
         warm, crew = [c.state_dict() for c in crew] if refit < 1 else [], []
         for m in range(members):
             order = np.random.default_rng([seed, 61, part, m]).permutation(len(data))
@@ -420,7 +445,8 @@ def train(task, seed, episodes=300, updates=240, steps=800, worlds=8, copies=4, 
             if (i+1) % 10 == 0:
                 log("actor", part, i+1, float(np.mean(trace[-10:])))
         if save and part < rounds-1:
-            torch.save((part+1, data, trace, agent, crew, rng, gen.get_state()), str(save)+".new")
+            keep(f"{save}.data{part}", data[-len(mine):])
+            torch.save((part+1, trace, agent, crew, rng, gen.get_state()), str(save)+".new")
             Path(str(save)+".new").replace(save)
     return net, agent.actor.eval(), dict(imagined=trace)
 
