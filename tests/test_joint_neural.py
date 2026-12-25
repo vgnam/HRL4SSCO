@@ -8,7 +8,7 @@ import numpy as np
 import torch
 
 from JointEnvs.neural import SIGNALS, Batch, Grid, Neural, classes, explorer, features, fit, kind, record
-from JointEnvs.neural_dream import Learner, Store, ghost, play, train
+from JointEnvs.neural_dream import Learner, Store, compact, ghost, play, train
 from JointEnvs.problems import KINDS, TASKS, start
 
 ONE = ("aim-A", "rpp-20", "stock-40", "treatment-72")
@@ -161,6 +161,13 @@ class DreamTests(unittest.TestCase):
         old = torch.cat([p.detach().ravel() for p in [*agent.actor.parameters(), *agent.critic.parameters()]])
         self.assertLess((out[0]-out[1]).norm(), .01*(out[0]-old).norm())     # rounding only
         self.assertGreater(len(list(whole(Learner.pack(store), 3000))), 3)
+
+    def test_compact_episodes_give_the_same_batch(self):
+        episode = record("aim-B", 3, explorer(np.random.default_rng(0)))
+        few, many = Batch([episode]*100), Batch([compact(episode)]*100)      # 50000 objects: more than int16 counts
+        self.assertTrue(torch.equal(few.edges, many.edges))
+        for a, b in ((few.x, many.x), (few.amount, many.amount), (few.y, many.y)):
+            self.assertTrue(all(p.dtype == q.dtype and torch.equal(p, q) for p, q in zip(a, b)))
 
     def test_a_stopped_run_goes_on_to_the_same_result(self):
         task, kw = "treatment-72", dict(episodes=18, updates=6, steps=20, refit=.5)
