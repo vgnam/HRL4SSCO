@@ -147,6 +147,23 @@ Trong ngoặc vuông là chênh so với heuristic tốt nhất, khoảng 95%, l
 Chỉ phân phối thắng rõ. AIM B: cả hai seed tiêu hết ngân sách ngay ngày đầu; chia 8 vòng không hơn 3 vòng (166,3 và 169,0 theo hai cách chơi).
 Báo cáo gần như không được mua: khi chọn điểm cao nhất, chỉ 1 trong 8 lượt train có mua (phân phối, seed 1, 1,8 báo cáo mỗi ván).
 
+**4000 ván thật** (dev, 2 seed, còn lại như bảng trên): RPP K=20 18,86 (+0,05 [−0,10; 0,20]); AIM B 162,0 (−3,2 [−12,8; 7,7]), bốc theo xác suất 163,1 (−2,0 [−10,2; 5,3]).
+Không bài nào thắng, và sai số đoán ngày mai gần như không đổi so với 1000 ván.
+
+**Vì sao: giấu nhãn thì gần hết thông tin.** Môi trường gán nhóm ngẫu nhiên đều cho từng đối tượng, không có đặc trưng công khai nào khác gợi ra nhóm.
+Vì vậy khi giấu nhãn, người biết đúng dạng luật cũng chỉ đoán được tới một giới hạn. Sai số đoán ngày mai, 40 ván dev, thấp hơn là tốt:
+
+| Bài | Giới hạn, giấu nhãn | Mạng không nhãn (2 seed) | Giới hạn, có nhãn |
+|---|---:|---:|---:|
+| AIM B | 0,0225 | 0,0230 / 0,0230 | 0,0169 |
+| RPP K=20 | 2,06 (xấp xỉ) | 2,015 / 2,010 | 1,836 |
+| Điều trị K=72 | 0,4339 | 0,4382 / 0,4398 | 0,4251 |
+| Phân phối K=40 | 1,4851 | 1,613 / 1,588 | 1,4443 |
+
+AIM B và RPP: mạng 4000 ván; hai bài kia: 1000 ván, 8 vòng. Trên AIM B, tỉ lệ cố định theo số hàng xóm đã nhận (không nhớ gì) là 0,0269.
+Giới hạn giấu nhãn tính bằng cách cộng qua mọi bộ 4 luật và mọi cách xếp nhóm. Ở RPP công thức dùng phân phối chuẩn xấp xỉ, nên mạng có thể thấp hơn một chút.
+Vậy trên AIM B và RPP mạng đã sát trần; muốn đoán tốt hơn phải có thêm thông tin về nhóm, không phải thêm dữ liệu hay mạng lớn hơn.
+
 ## 0d. WS-Option và Recurrent WS-Option trên bốn bài
 
 3 seed, cùng 200 ván test chính thức. Trung bình (chênh lệch so với heuristic chia đều, khoảng tin cậy 95%):
