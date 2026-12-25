@@ -1,0 +1,14 @@
+{
+ "task": "rpp-20",
+ "episodes": 1000,
+ "updates": 480,
+ "steps": 2000,
+ "members": 1,
+ "batch": 8,
+ "lr": 0.002,
+ "refit": 0.25,
+ "rounds": 8,
+ "tests": 60,
+ "test_seed": 7,
+ "split": "dev"
+}
